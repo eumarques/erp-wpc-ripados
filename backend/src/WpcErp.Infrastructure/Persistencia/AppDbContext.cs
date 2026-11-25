@@ -1,0 +1,94 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+using WpcErp.Application.Comum;
+using WpcErp.Domain.Cadastros;
+using WpcErp.Domain.Comum;
+using WpcErp.Domain.Compras;
+using WpcErp.Domain.Estoque;
+using WpcErp.Domain.Financeiro;
+using WpcErp.Domain.Sistema;
+using WpcErp.Domain.Vendas;
+using WpcErp.Infrastructure.Identidade;
+
+namespace WpcErp.Infrastructure.Persistencia;
+
+public sealed class AppDbContext(
+    DbContextOptions<AppDbContext> options,
+    TimeProvider relogio,
+    IUsuarioAtual? usuarioAtual = null)
+    : IdentityDbContext<Usuario, IdentityRole<Guid>, Guid>(options)
+{
+    public DbSet<Categoria> Categorias => Set<Categoria>();
+    public DbSet<Produto> Produtos => Set<Produto>();
+    public DbSet<Cliente> Clientes => Set<Cliente>();
+    public DbSet<Fornecedor> Fornecedores => Set<Fornecedor>();
+    public DbSet<MovimentacaoEstoque> MovimentacoesEstoque => Set<MovimentacaoEstoque>();
+    public DbSet<Venda> Vendas => Set<Venda>();
+    public DbSet<VendaItem> VendaItens => Set<VendaItem>();
+    public DbSet<VendaPagamento> VendaPagamentos => Set<VendaPagamento>();
+    public DbSet<Compra> Compras => Set<Compra>();
+    public DbSet<CompraItem> CompraItens => Set<CompraItem>();
+    public DbSet<CategoriaFinanceira> CategoriasFinanceiras => Set<CategoriaFinanceira>();
+    public DbSet<ContaPagar> ContasPagar => Set<ContaPagar>();
+    public DbSet<ContaReceber> ContasReceber => Set<ContaReceber>();
+    public DbSet<LancamentoFinanceiro> LancamentosFinanceiros => Set<LancamentoFinanceiro>();
+    public DbSet<Caixa> Caixas => Set<Caixa>();
+    public DbSet<TaxaCartao> TaxasCartao => Set<TaxaCartao>();
+    public DbSet<Configuracao> Configuracoes => Set<Configuracao>();
+    public DbSet<LogAuditoria> LogsAuditoria => Set<LogAuditoria>();
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        // Dinheiro sempre decimal exato; percentuais sobrescrevem para (5,2) no mapeamento.
+        configurationBuilder.Properties<decimal>().HavePrecision(18, 2);
+    }
+
+    protected override void OnModelCreating(ModelBuilder builder)
+    {
+        base.OnModelCreating(builder);
+        builder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+
+        // Nada é excluído em cascata: histórico financeiro e de estoque é preservado.
+        foreach (var fk in builder.Model.GetEntityTypes().SelectMany(e => e.GetForeignKeys()))
+        {
+            if (!fk.IsOwnership && fk.DeleteBehavior == DeleteBehavior.Cascade
+                && fk.DeclaringEntityType.ClrType.Namespace?.StartsWith("WpcErp.Domain") == true)
+                fk.DeleteBehavior = DeleteBehavior.Restrict;
+        }
+    }
+
+    public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        PreencherAuditoria();
+        return base.SaveChangesAsync(cancellationToken);
+    }
+
+    public override int SaveChanges()
+    {
+        PreencherAuditoria();
+        return base.SaveChanges();
+    }
+
+    private void PreencherAuditoria()
+    {
+        var agora = relogio.GetUtcNow().UtcDateTime;
+        var usuarioId = usuarioAtual?.Id;
+
+        foreach (var entry in ChangeTracker.Entries<Entidade>())
+        {
+            if (entry.State == EntityState.Added)
+            {
+                entry.Entity.CriadoEm = agora;
+                entry.Entity.CriadoPorId ??= usuarioId;
+            }
+            else if (entry.State == EntityState.Modified)
+            {
+                entry.Entity.AtualizadoEm = agora;
+                entry.Entity.AtualizadoPorId = usuarioId;
+                entry.Property(e => e.CriadoEm).IsModified = false;
+                entry.Property(e => e.CriadoPorId).IsModified = false;
+            }
+        }
+    }
+}

@@ -1,0 +1,119 @@
+# ARCHITECTURE.md — ERP WPC Ripados
+
+Status: **aprovada em 2026-11-25**
+
+## 0. Decisões registradas
+- **Versões fixadas na linha .NET 10 LTS** (EF Core/Identity 10.0.15, Npgsql 10.0.4). O NuGet já oferece 11.x (não-LTS) — não atualizar sem decisão explícita.
+- **Permissões = claims do Identity** (`permissao` = `Modulo.Operacao`), em `AspNetUserClaims`/`AspNetRoleClaims`. Sem tabelas próprias. Catálogo em `Domain/Sistema/Sistema.cs`.
+- **Chaves Guid v7** (ordenáveis). Números de venda/compra via coluna identity do PostgreSQL.
+- **Sem retry automático no EF** para não conflitar com transações explícitas.
+- **Exclusão em cascata desativada** para entidades do domínio (testado).
+- Categorias financeiras padrão e configurações iniciais criadas via `HasData` na migration.
+- Migrations aplicadas automaticamente só em Development; em produção, aplicação explícita (etapa 9).
+
+## 1. Stack
+
+| Camada | Tecnologia | Motivo |
+|---|---|---|
+| Backend | .NET 10 LTS, ASP.NET Core Web API | Requisito; LTS |
+| ORM | Entity Framework Core 10 + Npgsql | Migrations versionadas, consultas parametrizadas (anti SQL Injection) |
+| Banco | PostgreSQL 17 (Docker) | Gratuito, transações robustas |
+| Autenticação | ASP.NET Core Identity (cookie HttpOnly + antiforgery) | Evita token em localStorage (XSS); 2FA TOTP nativo |
+| Frontend | Angular (versão estável atual) + Angular Material | Gratuito, componentes responsivos e acessíveis |
+| Gráficos | Chart.js (ng2-charts) | Leve, open source |
+| Logs | Serilog (console + arquivo) | Gratuito; logs estruturados |
+| Testes | xUnit, Testcontainers (PostgreSQL real), Angular/Vitest | Testes de integração contra banco real |
+| Infra | Docker Compose (api, web/nginx, db, backup) | Mesmo ambiente em dev e produção |
+
+Nenhum serviço pago. Locale `pt-BR`, moeda `BRL`, fuso `America/Sao_Paulo`.
+
+## 2. Estrutura de pastas
+
+```
+erp-wpc-ripados/
+├── ARCHITECTURE.md
+├── PROGRESS.md
+├── docker-compose.yml            # db, api, web, backup
+├── docker-compose.override.yml   # ajustes de desenvolvimento
+├── .env.example                  # segredos via variáveis de ambiente (nunca commitar .env)
+├── backend/
+│   ├── WpcErp.sln
+│   ├── src/
+│   │   ├── WpcErp.Domain/          # entidades, enums, regras puras (sem dependências)
+│   │   ├── WpcErp.Application/     # casos de uso, DTOs, validações (FluentValidation), interfaces
+│   │   ├── WpcErp.Infrastructure/  # EF Core, DbContext, migrations, Identity, auditoria
+│   │   └── WpcErp.Api/             # controllers, middlewares, autenticação, rate limiting
+│   └── tests/
+│       ├── WpcErp.UnitTests/         # regras de domínio (estoque, cálculos financeiros)
+│       └── WpcErp.IntegrationTests/  # API + PostgreSQL real (Testcontainers)
+├── frontend/
+│   └── src/app/
+│       ├── core/        # auth, guards, interceptors, tratamento de erros, formatação BR
+│       ├── shared/      # componentes reutilizáveis (tabela paginada, filtros, diálogos)
+│       ├── layout/      # menu lateral, cabeçalho, shell responsivo
+│       └── features/    # dashboard, produtos, estoque, pdv, vendas, clientes,
+│                        # fornecedores, compras, financeiro, relatorios, usuarios, configuracoes
+├── ops/
+│   ├── backup/          # script pg_dump agendado + script de teste de restauração
+│   └── nginx/           # configuração HTTPS / headers de segurança
+└── docs/                # documentação técnica complementar
+```
+
+Organização por módulo (feature) dentro de cada camada — sem abstrações extras (sem repositório genérico sobre o EF Core, sem CQRS/MediatR).
+
+## 3. Modelo de dados (principais tabelas)
+
+**Acesso:** tabelas do Identity (`AspNetUsers`, `AspNetRoles`, claims de permissão), `LogsAuditoria`.
+
+**Cadastros:** `Categorias`, `Produtos` (SKU único, custo, preço, estoque atual, estoque mínimo, ativo), `Clientes`, `Fornecedores`.
+
+**Estoque:** `MovimentacoesEstoque` (tipo: Entrada/Saída/Ajuste/Estorno, quantidade, saldo após, origem: Venda/Compra/Ajuste, justificativa, usuário, data).
+
+**Vendas:** `Vendas` (status: Concluída/Cancelada), `VendaItens` (preço e custo congelados no momento da venda), `VendaPagamentos` (forma, valor, parcelas, taxa aplicada).
+
+**Compras:** `Compras`, `CompraItens`.
+
+**Financeiro:** `ContasPagar`, `ContasReceber`, `LancamentosCaixa` (receita/despesa, categoria), `Caixas` (abertura/fechamento), `TaxasCartao` (bandeira/forma/parcelas → %).
+
+**Configurações:** `Configuracoes` (chave/valor tipado — ex.: desconto PIX = 5%, desconto máximo do vendedor).
+
+## 4. Regras de integridade
+
+- Valores monetários em `numeric(18,2)`; percentuais em `numeric(5,2)`. Nunca `float`.
+- Toda operação de estoque/financeiro roda em **transação única** (venda + baixa de estoque + pagamentos + lançamento).
+- Concorrência otimista no saldo do produto (`xmin` do PostgreSQL) — evita duas vendas consumirem o mesmo item.
+- Estoque negativo bloqueado por padrão; liberado só com permissão `Estoque.PermitirNegativo` e registrado em auditoria.
+- Cancelamento **não apaga** a venda: muda status e gera movimentação de estorno + estorno financeiro.
+- Relatórios de receita filtram `Status = Concluída`.
+- Ajuste manual exige justificativa obrigatória.
+- Exclusão lógica (`Ativo = false`) para cadastros com histórico.
+
+## 5. Segurança
+
+- Identity: senha forte, bloqueio após 5 tentativas (lockout), 2FA TOTP **obrigatório** para administradores.
+- Cookie `HttpOnly`, `Secure`, `SameSite=Strict` + token antiforgery (CSRF).
+- Rate limiting nativo do ASP.NET Core (mais restrito no login).
+- Autorização por *policies* geradas a partir das permissões (menor privilégio: vendedor só recebe o necessário).
+- Angular faz sanitização padrão (XSS); headers CSP, HSTS, X-Content-Type-Options via nginx.
+- HTTPS obrigatório em produção (HSTS + redirecionamento).
+- Segredos (conexão do banco, senha do admin inicial) apenas em variáveis de ambiente.
+- LGPD: coleta mínima de dados de clientes, CPF mascarado nas listagens, logs sem dados sensíveis, exportação/anonimização sob solicitação.
+- Auditoria: quem, quando, o quê (valores antes/depois) para ajustes, cancelamentos, descontos, permissões e configurações.
+- Backup diário com `pg_dump` (retenção configurável) + script de restauração testado em banco temporário.
+
+## 6. Tratamento de erros e validação
+
+- Middleware global → respostas `ProblemDetails` (RFC 9457), sem expor stack trace em produção.
+- Validação no backend (FluentValidation) é a fonte da verdade; frontend replica com Reactive Forms.
+
+## 7. Etapas
+
+1. Arquitetura e banco de dados
+2. Autenticação e segurança
+3. Produtos e estoque
+4. Vendas e PDV
+5. Clientes e fornecedores
+6. Compras
+7. Financeiro
+8. Dashboard e relatórios
+9. Testes, auditoria e preparação para produção
