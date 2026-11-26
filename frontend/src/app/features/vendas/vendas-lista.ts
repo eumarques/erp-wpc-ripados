@@ -68,7 +68,7 @@ export class VendasLista implements OnInit {
   }
 
   protected abrir(v: VendaResumo): void {
-    this.dialogo.open(VendaDetalheDialogo, { data: v.id, width: '720px', maxWidth: '95vw' })
+    this.dialogo.open(VendaDetalheDialogo, { data: v.id, width: '720px', maxWidth: '95vw', autoFocus: 'dialog' })
       .afterClosed().subscribe(alterou => { if (alterou) this.recarregar(); });
   }
 

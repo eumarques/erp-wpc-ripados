@@ -7,14 +7,15 @@
       <h2>Parâmetros de venda e empresa</h2>
       @for (c of configuracoes(); track c.chave) {
         <mat-form-field class="campo-largo">
-          <mat-label>{{ c.descricao }}</mat-label>
+          <mat-label>{{ rotulo(c) }}</mat-label>
+          <mat-hint>{{ c.descricao }}</mat-hint>
           @if (c.tipo === 'Texto') {
             <input matInput [(ngModel)]="c.valor" [name]="c.chave" maxlength="150" />
           } @else {
             <input matInput type="number" inputmode="decimal" [(ngModel)]="c.valor" [name]="c.chave"
                    [step]="c.tipo === 'Percentual' ? '0.01' : '1'" min="0" [max]="c.tipo === 'Percentual' ? 100 : 24" />
-            @if (c.tipo === 'Percentual') { <span matTextSuffix>%</span> }
           }
+          @if (c.tipo === 'Percentual') { <span matTextSuffix>%</span> }
         </mat-form-field>
       }
       <div class="acoes"><button mat-flat-button type="submit" [disabled]="salvando()">Salvar parâmetros</button></div>

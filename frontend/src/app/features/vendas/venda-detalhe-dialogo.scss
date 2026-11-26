@@ -33,5 +33,5 @@ h3 { font: var(--mat-sys-title-small); margin: 16px 0 4px; }
 .pagamento { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; flex-wrap: wrap; }
 
 .form-cancelamento { margin-top: 16px; }
-.perigo { background: var(--mat-sys-error); color: var(--mat-sys-on-error); }
-.texto-perigo { color: var(--mat-sys-error); }
+// Ação destrutiva separada das demais (à esquerda).
+.cancelar { margin-right: auto; }

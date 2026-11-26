@@ -1,0 +1,56 @@
+@use '../auth-layout';
+
+// Login: painel da marca à esquerda (desktop) e formulário à direita.
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(420px, 1fr);
+  padding: 0;
+  align-items: stretch;
+  @media (max-width: 959px) { grid-template-columns: 1fr; }
+}
+
+.painel {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 48px 56px;
+  color: #e9f0ec;
+  background:
+    // Ripas verticais sutis (referência ao produto).
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.035) 0 22px, transparent 22px 30px),
+    radial-gradient(120% 80% at 0% 100%, rgb(217 160 102 / 0.22), transparent 60%),
+    linear-gradient(160deg, #1e3a30 0%, #13221c 100%);
+
+  @media (max-width: 959px) { display: none; }
+
+  .marca strong { color: #fff; }
+  .marca span { color: #a9bdb3; }
+
+  h2 { font-size: 34px; line-height: 1.2; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 16px; max-width: 460px; color: #fff; }
+  .resumo { font-size: 16px; color: #b9cbc2; max-width: 440px; margin: 0 0 32px; }
+
+  ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+  li { display: flex; align-items: center; gap: 12px; font-size: 15px; color: #dbe6e0; }
+  li mat-icon {
+    width: 32px; height: 32px; font-size: 18px; display: grid; place-items: center; border-radius: 8px;
+    background: rgb(255 255 255 / 0.08); color: #e2b07c;
+  }
+
+  .rodape { font-size: 13px; color: #8ea59a; }
+}
+
+.lado-form {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 24px;
+}
+
+.cartao { box-shadow: none; border: 0; background: transparent; padding: 0; max-width: 380px; }
+@media (max-width: 959px) {
+  .cartao { background: var(--mat-sys-surface-container-lowest); border: 1px solid var(--mat-sys-outline-variant); padding: 28px 24px; }
+}
+
+.so-celular { display: none; @media (max-width: 959px) { display: flex; } }

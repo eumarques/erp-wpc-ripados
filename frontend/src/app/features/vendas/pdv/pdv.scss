@@ -1,8 +1,10 @@
+@use '@angular/material' as mat;
+
 .pdv {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 400px;
   gap: 20px;
-  padding: 20px;
+  padding: 24px 32px;
   max-width: 1440px;
   margin: 0 auto;
   box-sizing: border-box;
@@ -15,7 +17,7 @@
   align-items: baseline;
   justify-content: space-between;
   margin-bottom: 12px;
-  h1 { font: var(--mat-sys-headline-small); margin: 0; }
+  h1 { font-size: 24px; line-height: 32px; font-weight: 650; letter-spacing: -0.015em; margin: 0; }
   @media (max-width: 599px) { .atalhos { display: none; } }
 }
 
@@ -29,10 +31,15 @@
 }
 
 .carrinho {
-  background: var(--mat-sys-surface);
-  border-radius: 16px;
+  background: var(--mat-sys-surface-container-lowest);
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 12px;
+  box-shadow: var(--sombra-cartao);
   overflow: hidden;
+  .item:last-child { border-bottom: 0; }
 }
+
+.busca { @include mat.form-field-density(-2); }
 
 .item {
   display: grid;
@@ -95,10 +102,13 @@
 }
 
 .coluna-resumo {
+  @include mat.form-field-density(-4);
   position: relative;
   align-self: start;
-  background: var(--mat-sys-surface);
-  border-radius: 16px;
+  background: var(--mat-sys-surface-container-lowest);
+  border: 1px solid var(--mat-sys-outline-variant);
+  box-shadow: var(--sombra-cartao);
+  border-radius: 12px;
   padding: 20px;
   overflow: hidden;
 

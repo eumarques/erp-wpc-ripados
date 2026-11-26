@@ -1,23 +1,44 @@
 @use '@angular/material' as mat;
 @use 'material-symbols/outlined.css';
 @use '@fontsource-variable/inter';
+@use './theme-colors' as cores;
 
 $fonte: ('Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
 
-// Tema M3 por tokens. `color-scheme: light dark` segue o sistema; o TemaService pode forçar claro/escuro.
+// Paleta própria (gerada com `ng g @angular/material:theme-color`):
+// verde-floresta sóbrio (#2F5D4E) + madeira (#9C6B3C) + neutro esverdeado.
 html {
   color-scheme: light dark;
   @include mat.theme((
-    color: (
-      primary: mat.$green-palette,
-      tertiary: mat.$orange-palette,
-    ),
+    color: (primary: cores.$primary-palette, tertiary: cores.$tertiary-palette),
     typography: (plain-family: $fonte, brand-family: $fonte),
     density: 0,
   ));
-  // Anel de foco visível para navegação por teclado (WCAG 2.4.7).
   @include mat.strong-focus-indicators((border-width: 3px, border-radius: 6px));
   @include mat.strong-focus-indicators-theme(());
+
+  // Formas de sistema de gestão (cantos discretos, não "pílula").
+  @include mat.button-overrides((
+    filled-container-shape: 8px, outlined-container-shape: 8px, protected-container-shape: 8px,
+    text-container-shape: 8px, tonal-container-shape: 8px,
+    filled-horizontal-padding: 18px, outlined-horizontal-padding: 16px,
+  ));
+  @include mat.button-toggle-overrides((shape: 8px));
+  @include mat.form-field-overrides((outlined-container-shape: 8px));
+  @include mat.dialog-overrides((container-shape: 14px, container-color: var(--mat-sys-surface-container-lowest)));
+  @include mat.menu-overrides((container-shape: 10px, container-color: var(--mat-sys-surface-container-lowest)));
+  @include mat.select-overrides((panel-background-color: var(--mat-sys-surface-container-lowest)));
+  @include mat.autocomplete-overrides((background-color: var(--mat-sys-surface-container-lowest)));
+  @include mat.table-overrides((header-container-height: 44px, row-item-container-height: 48px));
+  @include mat.paginator-overrides((container-size: 52px));
+
+  // Identidade fixa da barra lateral (escura nos dois temas).
+  --barra-fundo: light-dark(#16231e, #0d1411);
+  --barra-texto: #e3ebe6;
+  --barra-texto-suave: #9fb3aa;
+  --barra-ativo: rgb(255 255 255 / 0.09);
+  --barra-destaque: #d9a066;
+  --sombra-cartao: 0 1px 2px rgb(16 24 20 / 0.06), 0 1px 3px rgb(16 24 20 / 0.08);
 }
 
 html[data-tema='claro'] { color-scheme: light; }
@@ -27,53 +48,98 @@ html, body { height: 100%; }
 
 body {
   margin: 0;
-  background: var(--mat-sys-surface-container-low);
+  background: var(--mat-sys-surface-container-lowest);
+  background: light-dark(#f4f6f5, var(--mat-sys-surface));
   color: var(--mat-sys-on-surface);
-  font: var(--mat-sys-body-medium);
-  font-size: 15px;
+  font-family: $fonte;
+  font-size: 14px;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
-  font-feature-settings: 'cv11', 'ss01'; // Inter: dígitos e letras mais legíveis
+  font-feature-settings: 'cv11', 'ss01';
 }
 
-// Material Symbols como ícones do mat-icon.
 .mat-icon { font-family: 'Material Symbols Outlined'; }
 
-a, button, [role='button'], .mat-mdc-row.clicavel { touch-action: manipulation; }
+a, button, [role='button'], .clicavel { touch-action: manipulation; }
 
-// Foco visível também em elementos nativos fora do Material.
 :where(input, textarea, select, [tabindex]):focus-visible {
   outline: 3px solid var(--mat-sys-primary);
   outline-offset: 2px;
 }
 
-// ---------- Utilitários de layout ----------
+// ---------- Layout de página ----------
 .pagina {
-  padding: 24px;
-  max-width: 1320px;
+  padding: 28px 32px;
+  max-width: 1360px;
   margin: 0 auto;
   box-sizing: border-box;
+  @media (max-width: 959px) { padding: 20px; }
   @media (max-width: 599px) { padding: 16px; }
 }
 
 .pagina-cabecalho {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
   margin-bottom: 20px;
 
-  h1 { font: var(--mat-sys-headline-small); font-weight: 600; letter-spacing: -0.01em; margin: 0; }
-  .subtitulo { display: block; margin-top: 2px; font: var(--mat-sys-body-medium); color: var(--mat-sys-on-surface-variant); }
+  h1 { font-size: 24px; line-height: 32px; font-weight: 650; letter-spacing: -0.015em; margin: 0; }
+  .subtitulo { display: block; margin-top: 4px; font-size: 14px; color: var(--mat-sys-on-surface-variant); }
+  .botoes { display: flex; gap: 8px; flex-wrap: wrap; }
 }
+
+// Cartão/superfície padrão.
+.superficie {
+  background: var(--mat-sys-surface-container-lowest);
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 12px;
+  box-shadow: var(--sombra-cartao);
+}
+
+// Barra de filtros compacta acima das tabelas.
+.filtros {
+  @include mat.form-field-density(-4);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  padding: 12px;
+  margin-bottom: 12px;
+  background: var(--mat-sys-surface-container-lowest);
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 12px;
+  box-shadow: var(--sombra-cartao);
+
+  mat-form-field { width: 190px; }
+  .busca { flex: 1 1 260px; max-width: 420px; }
+  .periodo { width: 260px; }
+  @media (max-width: 599px) {
+    mat-form-field, .busca, .periodo { width: 100%; max-width: none; flex-basis: 100%; }
+  }
+}
+
+.densa { @include mat.form-field-density(-4); }
 
 .tabela-container {
   overflow-x: auto;
-  background: var(--mat-sys-surface);
+  background: var(--mat-sys-surface-container-lowest);
   border: 1px solid var(--mat-sys-outline-variant);
   border-radius: 12px;
-  table { width: 100%; }
-  .mat-mdc-header-cell { font: var(--mat-sys-label-large); color: var(--mat-sys-on-surface-variant); }
+  box-shadow: var(--sombra-cartao);
+
+  table { width: 100%; background: transparent; }
+  .mat-mdc-header-row { background: var(--mat-sys-surface-container-low); }
+  .mat-mdc-header-cell {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--mat-sys-on-surface-variant);
+  }
+  .mat-mdc-row:hover { background: var(--mat-sys-surface-container-low); }
+  .mat-mdc-paginator { background: transparent; border-top: 1px solid var(--mat-sys-outline-variant); }
 }
 
 .campo-largo { width: 100%; }
@@ -89,47 +155,59 @@ a, button, [role='button'], .mat-mdc-row.clicavel { touch-action: manipulation; 
 
 .erro-formulario {
   color: var(--mat-sys-error);
-  font: var(--mat-sys-body-medium);
   margin: 8px 0;
 }
 
-// Valores numéricos alinhados (preços, quantidades, totais).
 .numero, .tabular { font-variant-numeric: tabular-nums; }
-.numero { text-align: right; white-space: nowrap; }
+.numero, .mat-mdc-table .numero { text-align: right; white-space: nowrap; }
+// Cabeçalho ordenável de coluna numérica alinhado à direita.
+.mat-mdc-header-cell.numero .mat-sort-header-container { justify-content: flex-end; }
 
-code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size: 0.86em; }
+// Ação destrutiva: cor de erro em qualquer variante de botão.
+.botao-perigo {
+  --mat-button-text-label-text-color: var(--mat-sys-error);
+  --mat-button-outlined-label-text-color: var(--mat-sys-error);
+  --mat-button-outlined-outline-color: var(--mat-sys-error);
+  --mat-button-filled-container-color: var(--mat-sys-error);
+  --mat-button-filled-label-text-color: var(--mat-sys-on-error);
+}
 
-// ---------- Selos de status (cor + texto, nunca só cor) ----------
+code, .sku {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 12.5px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+// ---------- Selos de status (cor + texto) ----------
 .selo {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 10px;
-  border-radius: 999px;
-  font: var(--mat-sys-label-medium);
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
   white-space: nowrap;
-  background: var(--mat-sys-surface-container-highest);
+  background: var(--mat-sys-surface-container-high);
   color: var(--mat-sys-on-surface-variant);
 
   &.sucesso { background: var(--mat-sys-primary-container); color: var(--mat-sys-on-primary-container); }
   &.alerta { background: var(--mat-sys-tertiary-container); color: var(--mat-sys-on-tertiary-container); }
   &.perigo { background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); }
-  .mat-icon { font-size: 16px; width: 16px; height: 16px; }
+  .mat-icon { font-size: 14px; width: 14px; height: 14px; }
 }
 
-// Estado vazio de tabelas e listas, com ação quando fizer sentido.
 .estado-vazio {
-  padding: 32px 16px;
+  padding: 40px 16px;
   text-align: center;
   color: var(--mat-sys-on-surface-variant);
-  .mat-icon { font-size: 40px; width: 40px; height: 40px; opacity: 0.7; }
+  .mat-icon { font-size: 36px; width: 36px; height: 36px; opacity: 0.6; }
   p { margin: 8px 0 12px; }
 }
 
-// Spinner dentro de botões durante operações assíncronas.
 .botao-carregando { display: inline-flex; align-items: center; gap: 8px; }
 
-// Link "pular para o conteúdo" (visível só ao receber foco).
 .pular-conteudo {
   position: absolute;
   left: 12px;
@@ -139,12 +217,14 @@ code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-siz
   border-radius: 8px;
   background: var(--mat-sys-primary);
   color: var(--mat-sys-on-primary);
-  font: var(--mat-sys-label-large);
+  font-weight: 600;
   text-decoration: none;
   &:focus { top: 12px; }
 }
 
-// Respeita a preferência de movimento reduzido.
+// Diálogos: título com peso de sistema de gestão.
+.mat-mdc-dialog-container .mat-mdc-dialog-title { font-size: 20px; font-weight: 650; letter-spacing: -0.01em; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

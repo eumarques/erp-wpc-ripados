@@ -1,67 +1,40 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { CurrencyPipe, DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { firstValueFrom } from 'rxjs';
 import { SessaoService } from '../../core/auth/sessao.service';
+import { Permissao } from '../../core/auth/permissoes';
+import { dataIso } from '../../core/http/pagina';
 import { MENU } from '../../layout/shell/shell';
+import { ProdutosService } from '../produtos/produtos.service';
+import { VendasService } from '../vendas/vendas.service';
 
-/** Página inicial com atalhos para os módulos liberados. O dashboard com indicadores chega na etapa 8. */
+interface Indicadores { vendas: number; faturamento: number; ticketMedio: number; }
+
+/**
+ * Página inicial: indicadores do dia calculados a partir das vendas reais e atalhos para os módulos
+ * liberados. O dashboard completo (gráficos, períodos, lucro) chega na etapa 8.
+ */
 @Component({
   selector: 'app-inicio',
-  imports: [RouterLink, MatIconModule],
-  template: `
-    <section class="pagina">
-      <div class="pagina-cabecalho">
-        <div>
-          <h1>{{ saudacao() }}, {{ primeiroNome() }}</h1>
-          <span class="subtitulo">
-            {{ sessao.sessao()?.perfil }}
-            @if (sessao.sessao()?.doisFatoresAtivo) { · verificação em duas etapas ativa }
-          </span>
-        </div>
-      </div>
-
-      @for (secao of secoes(); track secao.titulo) {
-        <h2 class="secao">{{ secao.titulo }}</h2>
-        <div class="atalhos">
-          @for (item of secao.itens; track item.rota) {
-            <a class="atalho" [routerLink]="item.rota">
-              <span class="icone"><mat-icon aria-hidden="true">{{ item.icone }}</mat-icon></span>
-              <span class="texto">
-                <strong>{{ item.rotulo }}</strong>
-                <span>{{ item.descricao }}</span>
-              </span>
-              <mat-icon class="seta" aria-hidden="true">chevron_right</mat-icon>
-            </a>
-          }
-        </div>
-      } @empty {
-        <p class="texto-secundario">Seu usuário ainda não tem módulos liberados. Fale com o administrador.</p>
-      }
-    </section>
-  `,
-  styles: `
-    .secao { font: var(--mat-sys-title-small); color: var(--mat-sys-on-surface-variant); margin: 24px 0 10px; }
-    .atalhos { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
-    .atalho {
-      display: flex; align-items: center; gap: 14px; padding: 16px; min-height: 72px; box-sizing: border-box;
-      border-radius: 14px; border: 1px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface);
-      color: inherit; text-decoration: none; cursor: pointer;
-      transition: border-color 150ms ease, background-color 150ms ease;
-      &:hover { border-color: var(--mat-sys-primary); background: var(--mat-sys-surface-container); }
-      &:focus-visible { outline: 3px solid var(--mat-sys-primary); outline-offset: 2px; }
-    }
-    .icone {
-      display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; border-radius: 12px;
-      background: var(--mat-sys-primary-container); color: var(--mat-sys-on-primary-container);
-    }
-    .texto { display: flex; flex-direction: column; min-width: 0; flex: 1;
-      strong { font: var(--mat-sys-title-small); }
-      span { font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); } }
-    .seta { color: var(--mat-sys-on-surface-variant); }
-  `,
+  imports: [RouterLink, MatButtonModule, MatIconModule, CurrencyPipe, DecimalPipe],
+  templateUrl: './inicio.html',
+  styleUrl: './inicio.scss',
 })
-export class Inicio {
+export class Inicio implements OnInit {
+  private readonly vendas = inject(VendasService);
+  private readonly produtos = inject(ProdutosService);
   protected readonly sessao = inject(SessaoService);
+
+  protected readonly podeVendas = this.sessao.pode(Permissao.VendasVisualizar);
+  protected readonly podeProdutos = this.sessao.pode(Permissao.ProdutosVisualizar);
+  protected readonly podePdv = this.sessao.pode(Permissao.VendasRealizar);
+
+  protected readonly hoje = signal<Indicadores | null>(null);
+  protected readonly estoqueBaixo = signal<number | null>(null);
+
   protected readonly primeiroNome = computed(() => this.sessao.sessao()?.nome?.split(' ')[0] ?? '');
   protected readonly saudacao = computed(() => {
     const h = new Date().getHours();
@@ -72,4 +45,33 @@ export class Inicio {
     return MENU.map(s => ({ ...s, itens: s.itens.filter(i => !i.permissao || this.sessao.pode(i.permissao)) }))
       .filter(s => s.itens.length > 0);
   });
+
+  async ngOnInit(): Promise<void> {
+    await Promise.all([this.carregarVendasDoDia(), this.carregarEstoqueBaixo()]);
+  }
+
+  private async carregarVendasDoDia(): Promise<void> {
+    if (!this.podeVendas) return;
+    const dia = dataIso(new Date());
+    let pagina = 1, quantidade = 0, faturamento = 0;
+    try {
+      // Soma todas as páginas do dia (vendas concluídas; canceladas não contam como receita).
+      for (;;) {
+        const r = await firstValueFrom(this.vendas.listar({ de: dia, ate: dia, status: 'Concluida', pagina, tamanho: 100 }));
+        quantidade = r.total;
+        faturamento += r.itens.reduce((s, v) => s + v.total, 0);
+        if (pagina * r.tamanho >= r.total || pagina >= 20) break;
+        pagina++;
+      }
+      this.hoje.set({ vendas: quantidade, faturamento, ticketMedio: quantidade ? faturamento / quantidade : 0 });
+    } catch { /* indicador opcional */ }
+  }
+
+  private async carregarEstoqueBaixo(): Promise<void> {
+    if (!this.podeProdutos) return;
+    try {
+      const r = await firstValueFrom(this.produtos.listar({ somenteAbaixoMinimo: true, ativo: true, tamanho: 1 }));
+      this.estoqueBaixo.set(r.total);
+    } catch { /* indicador opcional */ }
+  }
 }

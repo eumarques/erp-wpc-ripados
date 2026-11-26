@@ -15,6 +15,15 @@ interface Configuracao { chave: string; valor: string; descricao: string; tipo: 
 
 interface LinhaTaxa { forma: 'Debito' | 'Credito'; parcelas: number; percentual: number | null; }
 
+/** Rótulo curto e ordem de exibição; a descrição completa vem do backend e aparece como ajuda. */
+const CAMPOS: Record<string, { rotulo: string; ordem: number }> = {
+  'Empresa.Nome': { rotulo: 'Nome da empresa', ordem: 1 },
+  'Empresa.Documento': { rotulo: 'CNPJ', ordem: 2 },
+  'Vendas.DescontoPixPercentual': { rotulo: 'Desconto PIX', ordem: 3 },
+  'Vendas.DescontoMaximoVendedorPercentual': { rotulo: 'Desconto máximo do vendedor', ordem: 4 },
+  'Vendas.MaximoParcelasCredito': { rotulo: 'Máximo de parcelas no crédito', ordem: 5 },
+};
+
 @Component({
   selector: 'app-configuracoes',
   imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressBarModule],
@@ -32,6 +41,8 @@ export class Configuracoes implements OnInit {
   private originais = new Map<string, string>();
 
   async ngOnInit(): Promise<void> { await this.carregar(); }
+
+  protected rotulo(c: Configuracao): string { return CAMPOS[c.chave]?.rotulo ?? c.descricao; }
 
   protected async salvarParametros(): Promise<void> {
     const alteradas = this.configuracoes().filter(c => this.originais.get(c.chave) !== String(c.valor ?? ''));
@@ -76,7 +87,7 @@ export class Configuracoes implements OnInit {
         firstValueFrom(this.http.get<TaxaCartao[]>('/api/configuracoes/taxas-cartao')),
       ]);
       this.originais = new Map(configs.map(c => [c.chave, c.valor]));
-      this.configuracoes.set(configs);
+      this.configuracoes.set([...configs].sort((a, b) => (CAMPOS[a.chave]?.ordem ?? 99) - (CAMPOS[b.chave]?.ordem ?? 99)));
 
       const maxParcelas = Number(configs.find(c => c.chave === 'Vendas.MaximoParcelasCredito')?.valor ?? 12);
       const valor = (forma: string, parcelas: number) =>

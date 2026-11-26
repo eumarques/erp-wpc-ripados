@@ -71,10 +71,10 @@
   <mat-dialog-actions align="end">
     @if (cancelando()) {
       <button mat-button type="button" (click)="cancelando.set(false)">Voltar</button>
-      <button mat-flat-button type="button" class="perigo" (click)="confirmarCancelamento()" [disabled]="processando()">Confirmar cancelamento</button>
+      <button mat-flat-button type="button" class="botao-perigo" (click)="confirmarCancelamento()" [disabled]="processando()">Confirmar cancelamento</button>
     } @else {
       @if (podeCancelar && v.status === 'Concluida') {
-        <button mat-button type="button" class="texto-perigo" (click)="cancelando.set(true)"><mat-icon>block</mat-icon> Cancelar venda</button>
+        <button mat-stroked-button type="button" class="botao-perigo cancelar" (click)="cancelando.set(true)"><mat-icon>block</mat-icon> Cancelar venda</button>
       }
       @if (podeImprimir) {
         <button mat-stroked-button type="button" (click)="imprimir()"><mat-icon>print</mat-icon> Comprovante</button>

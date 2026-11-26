@@ -15,6 +15,9 @@ Status: **aprovada em 2026-11-25**
 
 ## 0.4 Interface (revisão UI/UX após a etapa 4)
 - Direção visual: **Flat + Swiss minimalista, densidade de dados**, cores neutras com status em semáforo (perfil "Inventory & Stock Management" do ui-ux-pro-max). Glassmorphism foi descartado por prejudicar a legibilidade no PDV.
+- **Paleta própria** gerada por `ng g @angular/material:theme-color` em `src/_theme-colors.scss`: verde-floresta `#2F5D4E` (primária), madeira `#9C6B3C` (terciária), neutro esverdeado. Barra lateral escura fixa (`--barra-*`) com destaque cor de madeira; logotipo em CSS (ripas).
+- Componentes M3 ajustados por `*-overrides` (sem `::ng-deep`): cantos de 8 px em botões/campos, diálogos e menus em `surface-container-lowest`, tabelas 44/48 px, filtros com densidade -4. Utilitários globais: `.superficie`, `.filtros`, `.selo`, `.estado-vazio`, `.botao-perigo`, `.numero`.
+- Barra superior com trilha "Seção › Página" e data; página inicial com indicadores do dia calculados das vendas reais (concluídas) e estoque baixo.
 - Só tokens M3 (`--mat-sys-*`); nada de cores fixas nos componentes, exceto no comprovante impresso (preto no branco). **Modo escuro** automático pelo sistema (`color-scheme: light dark`) e opção Claro/Escuro/Sistema no menu do usuário (`TemaService`, preferência local).
 - Fonte **Inter** hospedada localmente (`@fontsource-variable/inter`), sem CDN externo (CSP/LGPD); números tabulares em valores e quantidades.
 - Acessibilidade: `strong-focus-indicators`, link "Pular para o conteúdo", foco no `<main>` ao trocar de rota, `aria-current` no menu, pendências do PDV em região `aria-live`, status com texto + cor (selos `.selo.sucesso/.alerta/.perigo`), mostrar/ocultar senha, `prefers-reduced-motion`.

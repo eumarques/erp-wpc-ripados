@@ -1,0 +1,61 @@
+<section class="pagina">
+  <div class="pagina-cabecalho">
+    <div>
+      <h1>{{ saudacao() }}, {{ primeiroNome() }}</h1>
+      <span class="subtitulo">Resumo de hoje e acesso rápido aos módulos.</span>
+    </div>
+    @if (podePdv) {
+      <a mat-flat-button class="botao-pdv" routerLink="/pdv"><mat-icon aria-hidden="true">point_of_sale</mat-icon> Abrir PDV</a>
+    }
+  </div>
+
+  @if (podeVendas || podeProdutos) {
+    <div class="indicadores">
+      @if (podeVendas) {
+        <article class="indicador superficie">
+          <span class="rotulo">Faturamento hoje</span>
+          <strong class="valor tabular">{{ hoje() ? (hoje()!.faturamento | currency) : '—' }}</strong>
+          <span class="detalhe">Somente vendas concluídas</span>
+        </article>
+        <article class="indicador superficie">
+          <span class="rotulo">Vendas hoje</span>
+          <strong class="valor tabular">{{ hoje() ? (hoje()!.vendas | number) : '—' }}</strong>
+          <a class="detalhe link" routerLink="/vendas">Ver histórico</a>
+        </article>
+        <article class="indicador superficie">
+          <span class="rotulo">Ticket médio</span>
+          <strong class="valor tabular">{{ hoje() ? (hoje()!.ticketMedio | currency) : '—' }}</strong>
+          <span class="detalhe">Faturamento ÷ vendas</span>
+        </article>
+      }
+      @if (podeProdutos) {
+        <article class="indicador superficie" [class.atencao]="(estoqueBaixo() ?? 0) > 0">
+          <span class="rotulo">Estoque baixo</span>
+          <strong class="valor tabular">
+            @if ((estoqueBaixo() ?? 0) > 0) { <mat-icon aria-hidden="true">warning</mat-icon> }
+            {{ estoqueBaixo() ?? '—' }} <small>produto(s)</small>
+          </strong>
+          <a class="detalhe link" routerLink="/produtos">Ver produtos</a>
+        </article>
+      }
+    </div>
+  }
+
+  @for (secao of secoes(); track secao.titulo) {
+    <h2 class="secao">{{ secao.titulo }}</h2>
+    <div class="atalhos">
+      @for (item of secao.itens; track item.rota) {
+        <a class="atalho superficie" [routerLink]="item.rota">
+          <span class="icone"><mat-icon aria-hidden="true">{{ item.icone }}</mat-icon></span>
+          <span class="texto">
+            <strong>{{ item.rotulo }}</strong>
+            <span>{{ item.descricao }}</span>
+          </span>
+          <mat-icon class="seta" aria-hidden="true">arrow_forward</mat-icon>
+        </a>
+      }
+    </div>
+  } @empty {
+    <p class="texto-secundario">Seu usuário ainda não tem módulos liberados. Fale com o administrador.</p>
+  }
+</section>

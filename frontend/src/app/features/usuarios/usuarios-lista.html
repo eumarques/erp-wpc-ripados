@@ -4,11 +4,13 @@
     <button mat-flat-button type="button" (click)="novo()"><mat-icon>person_add</mat-icon> Novo usuário</button>
   </div>
 
-  <mat-form-field class="busca" subscriptSizing="dynamic">
-    <mat-label>Buscar</mat-label>
-    <mat-icon matPrefix>search</mat-icon>
-    <input matInput #busca (input)="filtrar(busca.value)" placeholder="Nome, usuário, e-mail ou perfil" />
-  </mat-form-field>
+  <div class="filtros">
+    <mat-form-field class="busca" subscriptSizing="dynamic">
+      <mat-label>Buscar</mat-label>
+      <mat-icon matPrefix>search</mat-icon>
+      <input matInput #busca (input)="filtrar(busca.value)" placeholder="Nome, usuário, e-mail ou perfil" />
+    </mat-form-field>
+  </div>
 
   <div class="tabela-container">
     @if (carregando()) { <mat-progress-bar mode="indeterminate" /> }

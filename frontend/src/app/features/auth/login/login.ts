@@ -17,13 +17,14 @@ type Etapa = 'senha' | '2fa' | 'recuperacao';
   selector: 'app-login',
   imports: [ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressSpinnerModule, AlternarSenha],
   templateUrl: './login.html',
-  styleUrl: '../auth-layout.scss',
+  styleUrl: './login.scss',
 })
 export class Login {
   private readonly sessao = inject(SessaoService);
   private readonly router = inject(Router);
   private readonly fb = inject(FormBuilder).nonNullable;
 
+  protected readonly ano = new Date().getFullYear();
   protected readonly etapa = signal<Etapa>('senha');
   protected readonly carregando = signal(false);
   protected readonly erro = signal<string | null>(null);

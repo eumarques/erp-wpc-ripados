@@ -60,14 +60,15 @@
       <ng-container matColumnDef="tipo">
         <th mat-header-cell *matHeaderCellDef>Tipo</th>
         <td mat-cell *matCellDef="let m">
-          <span class="tipo" [class.entrada]="m.tipo === 'Entrada'" [class.saida]="m.tipo === 'Saida'">
+          <span class="selo" [class.sucesso]="m.tipo === 'Entrada'" [class.alerta]="m.tipo === 'Saida'">
+            <mat-icon aria-hidden="true">{{ m.tipo === 'Entrada' ? 'south_west' : 'north_east' }}</mat-icon>
             {{ m.tipo === 'Entrada' ? 'Entrada' : 'Saída' }}
           </span>
         </td>
       </ng-container>
       <ng-container matColumnDef="origem">
         <th mat-header-cell *matHeaderCellDef>Origem</th>
-        <td mat-cell *matCellDef="let m">{{ rotulo(m) }}</td>
+        <td mat-cell *matCellDef="let m" class="nowrap">{{ rotulo(m) }}</td>
       </ng-container>
       <ng-container matColumnDef="quantidade">
         <th mat-header-cell *matHeaderCellDef class="numero">Qtd.</th>
@@ -82,7 +83,7 @@
       </ng-container>
       <ng-container matColumnDef="usuario">
         <th mat-header-cell *matHeaderCellDef>Usuário</th>
-        <td mat-cell *matCellDef="let m">{{ m.usuarioNome ?? '—' }}</td>
+        <td mat-cell *matCellDef="let m" class="nowrap">{{ m.usuarioNome ?? '—' }}</td>
       </ng-container>
       <ng-container matColumnDef="justificativa">
         <th mat-header-cell *matHeaderCellDef>Justificativa</th>

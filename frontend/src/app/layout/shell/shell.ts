@@ -1,14 +1,12 @@
-import { Component, ElementRef, computed, inject, viewChild } from '@angular/core';
+import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatIconModule } from '@angular/material/icon';
-import { MatListModule } from '@angular/material/list';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatSidenav, MatSidenavModule } from '@angular/material/sidenav';
-import { MatToolbarModule } from '@angular/material/toolbar';
 import { filter, map } from 'rxjs';
 import { SessaoService } from '../../core/auth/sessao.service';
 import { Permissao } from '../../core/auth/permissoes';
@@ -49,7 +47,7 @@ export const MENU: SecaoMenu[] = [
   selector: 'app-shell',
   imports: [
     RouterOutlet, RouterLink, RouterLinkActive, MatButtonModule, MatDividerModule, MatIconModule,
-    MatListModule, MatMenuModule, MatSidenavModule, MatToolbarModule,
+    MatMenuModule, MatSidenavModule,
   ],
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
@@ -83,9 +81,26 @@ export class Shell {
     { valor: 'escuro', rotulo: 'Tema escuro', icone: 'dark_mode' },
   ];
 
+  protected readonly hoje = ((t: string) => t.charAt(0).toUpperCase() + t.slice(1))(
+    new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' }).format(new Date()));
+
+  private readonly url = signal(this.router.url);
+
+  /** Trilha "Seção › Página" exibida na barra superior. */
+  protected readonly local = computed(() => {
+    const caminho = this.url().split('?')[0];
+    if (caminho === '/' || caminho === '') return { secao: '', titulo: 'Início' };
+    if (caminho.startsWith('/conta')) return { secao: 'Minha conta', titulo: 'Alterar senha' };
+    for (const s of MENU)
+      for (const i of s.itens)
+        if (caminho.startsWith(i.rota)) return { secao: s.titulo, titulo: i.rotulo };
+    return { secao: '', titulo: '' };
+  });
+
   constructor() {
     // Após navegar, o foco vai para o conteúdo (leitores de tela anunciam a nova página).
     this.router.events.pipe(filter(e => e instanceof NavigationEnd), takeUntilDestroyed()).subscribe(() => {
+      this.url.set(this.router.url);
       if (this.celular()) this.nav().close();
       setTimeout(() => this.principal().nativeElement.focus({ preventScroll: true }));
     });
