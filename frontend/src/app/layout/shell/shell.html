@@ -1,3 +1,5 @@
+<a class="pular-conteudo" href="#conteudo" (click)="pularParaConteudo($event)">Pular para o conteúdo</a>
+
 <mat-sidenav-container class="container">
   <mat-sidenav #nav [mode]="celular() ? 'over' : 'side'" [opened]="!celular()" class="lateral">
     <div class="marca">
@@ -7,16 +9,24 @@
         <span>Gestão</span>
       </div>
     </div>
-    <mat-nav-list>
-      @for (item of menu(); track item.rota) {
-        <a mat-list-item [routerLink]="item.rota" routerLinkActive="ativo"
-           [routerLinkActiveOptions]="{ exact: item.rota === '/' }"
-           (click)="celular() && nav.close()">
-          <mat-icon matListItemIcon>{{ item.icone }}</mat-icon>
-          <span matListItemTitle>{{ item.rotulo }}</span>
-        </a>
+    <nav aria-label="Menu principal">
+      <a mat-list-item class="inicio" routerLink="/" routerLinkActive="ativo" [routerLinkActiveOptions]="{ exact: true }">
+        <mat-icon matListItemIcon aria-hidden="true">home</mat-icon>
+        <span matListItemTitle>Início</span>
+      </a>
+      @for (secao of menu(); track secao.titulo) {
+        <h2 class="secao">{{ secao.titulo }}</h2>
+        <mat-nav-list>
+          @for (item of secao.itens; track item.rota) {
+            <a mat-list-item [routerLink]="item.rota" routerLinkActive="ativo" #rla="routerLinkActive"
+               [attr.aria-current]="rla.isActive ? 'page' : null">
+              <mat-icon matListItemIcon aria-hidden="true">{{ item.icone }}</mat-icon>
+              <span matListItemTitle>{{ item.rotulo }}</span>
+            </a>
+          }
+        </mat-nav-list>
       }
-    </mat-nav-list>
+    </nav>
   </mat-sidenav>
 
   <mat-sidenav-content>
@@ -25,12 +35,14 @@
         <button mat-icon-button type="button" (click)="nav.toggle()" aria-label="Abrir menu">
           <mat-icon>menu</mat-icon>
         </button>
+        <span class="marca-compacta">WPC Ripados</span>
       }
       <span class="espaco"></span>
-      <button mat-button type="button" class="usuario" [matMenuTriggerFor]="menuUsuario">
+      <button mat-button type="button" class="usuario" [matMenuTriggerFor]="menuUsuario"
+              [attr.aria-label]="'Menu do usuário ' + (sessao.sessao()?.nome ?? '')">
         <span class="avatar" aria-hidden="true">{{ iniciais() }}</span>
         <span class="nome">{{ sessao.sessao()?.nome }}</span>
-        <mat-icon iconPositionEnd>expand_more</mat-icon>
+        <mat-icon iconPositionEnd aria-hidden="true">expand_more</mat-icon>
       </button>
       <mat-menu #menuUsuario="matMenu" xPosition="before">
         <div class="menu-cabecalho">
@@ -38,15 +50,23 @@
           <span>{{ sessao.sessao()?.usuario }} · {{ sessao.sessao()?.perfil }}</span>
         </div>
         <mat-divider />
-        <a mat-menu-item routerLink="/conta/senha">
-          <mat-icon>key</mat-icon> Alterar senha
-        </a>
-        <button mat-menu-item type="button" (click)="sair()">
-          <mat-icon>logout</mat-icon> Sair
-        </button>
+        <a mat-menu-item routerLink="/conta/senha"><mat-icon>key</mat-icon> Alterar senha</a>
+        <button mat-menu-item type="button" [matMenuTriggerFor]="menuTema"><mat-icon>palette</mat-icon> Aparência</button>
+        <mat-divider />
+        <button mat-menu-item type="button" (click)="sair()"><mat-icon>logout</mat-icon> Sair</button>
+      </mat-menu>
+      <mat-menu #menuTema="matMenu">
+        @for (o of opcoesTema; track o.valor) {
+          <button mat-menu-item type="button" role="menuitemradio" [attr.aria-checked]="temaServico.tema() === o.valor"
+                  (click)="temaServico.definir(o.valor)">
+            <mat-icon>{{ temaServico.tema() === o.valor ? 'check' : o.icone }}</mat-icon> {{ o.rotulo }}
+          </button>
+        }
       </mat-menu>
     </mat-toolbar>
 
-    <router-outlet />
+    <main id="conteudo" #principal tabindex="-1" class="principal">
+      <router-outlet />
+    </main>
   </mat-sidenav-content>
 </mat-sidenav-container>

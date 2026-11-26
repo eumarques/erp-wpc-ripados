@@ -1,0 +1,168 @@
+<section class="pdv">
+  <div class="coluna-itens">
+    <div class="topo">
+      <h1>PDV</h1>
+      <span class="texto-secundario atalhos">F2 buscar · F9 finalizar</span>
+    </div>
+
+    <mat-form-field class="busca" subscriptSizing="dynamic">
+      <mat-label>Adicionar produto</mat-label>
+      <mat-icon matPrefix>barcode_scanner</mat-icon>
+      <input #campoBusca matInput [(ngModel)]="busca" (ngModelChange)="aoDigitar($event)" (keydown.enter)="aoConfirmarBusca()"
+             [matAutocomplete]="auto" placeholder="SKU ou nome do produto" autocomplete="off" />
+      <mat-autocomplete #auto="matAutocomplete" (optionSelected)="aoSelecionar($event)" [displayWith]="exibirProduto">
+        @for (p of sugestoes(); track p.id) {
+          <mat-option [value]="p">
+            <div class="sugestao">
+              <span><code>{{ p.sku }}</code> {{ p.nome }}</span>
+              <span class="texto-secundario">{{ p.precoVenda | currency }} · {{ p.quantidadeEstoque | number }} un</span>
+            </div>
+          </mat-option>
+        }
+      </mat-autocomplete>
+    </mat-form-field>
+
+    <div class="carrinho">
+      @for (linha of carrinho(); track linha.produto.id) {
+        <div class="item">
+          <div class="descricao">
+            <strong>{{ linha.produto.nome }}</strong>
+            <span class="texto-secundario"><code>{{ linha.produto.sku }}</code> · {{ linha.produto.precoVenda | currency }} un</span>
+            @if (linha.quantidade > linha.produto.quantidadeEstoque) {
+              <span class="alerta"><mat-icon>warning</mat-icon> Disponível: {{ linha.produto.quantidadeEstoque | number }} un</span>
+            }
+          </div>
+          <div class="quantidade">
+            <button mat-icon-button type="button" (click)="alterarQuantidade(linha, linha.quantidade - 1)"
+                    [disabled]="linha.quantidade <= 1" aria-label="Diminuir quantidade"><mat-icon>remove</mat-icon></button>
+            <input type="number" inputmode="numeric" min="1" [ngModel]="linha.quantidade"
+                   (ngModelChange)="alterarQuantidade(linha, $event)" aria-label="Quantidade" />
+            <button mat-icon-button type="button" (click)="alterarQuantidade(linha, linha.quantidade + 1)"
+                    aria-label="Aumentar quantidade"><mat-icon>add</mat-icon></button>
+          </div>
+          <div class="valor">
+            @if (itemSimulado(linha.produto.id); as s) {
+              <strong>{{ s.total | currency }}</strong>
+              @if (s.desconto > 0) { <span class="texto-secundario riscado">{{ s.precoUnitario * s.quantidade | currency }}</span> }
+            } @else {
+              <strong>{{ linha.produto.precoVenda * linha.quantidade | currency }}</strong>
+            }
+          </div>
+          <button mat-icon-button type="button" (click)="remover(linha)" aria-label="Remover item"><mat-icon>delete</mat-icon></button>
+        </div>
+      } @empty {
+        <div class="vazio">
+          <mat-icon>shopping_cart</mat-icon>
+          <p>Busque um produto pelo nome ou leia o código (SKU) para começar.</p>
+        </div>
+      }
+    </div>
+  </div>
+
+  <aside class="coluna-resumo">
+    @if (simulando()) { <mat-progress-bar mode="indeterminate" class="progresso" /> }
+
+    <div class="linha"><span>Subtotal</span><span>{{ (simulacao()?.subtotal ?? subtotalLocal()) | currency }}</span></div>
+
+    <div class="desconto">
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label>Desconto</mat-label>
+        @if (descontoModo === 'valor') { <span matTextPrefix>R$&nbsp;</span> }
+        <input matInput type="number" inputmode="decimal" min="0" step="0.01" [(ngModel)]="descontoValor" (ngModelChange)="alterou()" />
+        @if (descontoModo === 'percentual') { <span matTextSuffix>%</span> }
+      </mat-form-field>
+      <mat-button-toggle-group [(ngModel)]="descontoModo" (change)="alterou()" aria-label="Tipo de desconto">
+        <mat-button-toggle value="valor">R$</mat-button-toggle>
+        <mat-button-toggle value="percentual">%</mat-button-toggle>
+      </mat-button-toggle-group>
+    </div>
+    @if (parametros(); as p) {
+      <p class="dica">Limite sem autorização: {{ p.descontoMaximoVendedorPercentual | number: '1.0-2' }}%</p>
+    }
+
+    @if (simulacao(); as s) {
+      @if (s.descontoPix > 0) {
+        <div class="linha pix"><span>Desconto PIX ({{ parametros()?.descontoPixPercentual | number: '1.0-2' }}%)</span><span>−{{ s.descontoPix | currency }}</span></div>
+      } @else if (s.totalSePix < s.total) {
+        <p class="dica pix">Pagando tudo no PIX: <strong>{{ s.totalSePix | currency }}</strong></p>
+      }
+    }
+
+    <div class="linha total"><span>Total</span><span>{{ (simulacao()?.total ?? 0) | currency }}</span></div>
+
+    <h2>Pagamento</h2>
+    <div class="formas">
+      @for (f of formas; track f) {
+        <button mat-stroked-button type="button" (click)="adicionarPagamento(f)" [disabled]="carrinho().length === 0">
+          <mat-icon>{{ iconeForma[f] }}</mat-icon> {{ rotuloForma[f] }}
+        </button>
+      }
+    </div>
+
+    @for (p of pagamentos(); track p.id) {
+      <div class="pagamento">
+        <span class="forma"><mat-icon>{{ iconeForma[p.forma] }}</mat-icon> {{ rotuloForma[p.forma] }}</span>
+        <mat-form-field subscriptSizing="dynamic" class="valor-pagamento">
+          <span matTextPrefix>R$&nbsp;</span>
+          <input matInput type="number" inputmode="decimal" min="0.01" step="0.01" [ngModel]="p.valor"
+                 (ngModelChange)="alterarPagamento(p, { valor: $event, automatico: false })" aria-label="Valor" />
+        </mat-form-field>
+        @if (p.forma === 'Credito') {
+          <mat-form-field subscriptSizing="dynamic" class="parcelas">
+            <mat-select [ngModel]="p.parcelas" (ngModelChange)="alterarPagamento(p, { parcelas: $event })" aria-label="Parcelas">
+              @for (o of parcelasCredito(); track o.n) {
+                <mat-option [value]="o.n" [disabled]="o.taxa === null">
+                  {{ o.n }}x {{ o.taxa === null ? '(sem taxa)' : '· ' + (o.taxa | number: '1.2-2') + '%' }}
+                </mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        }
+        <button mat-icon-button type="button" (click)="removerPagamento(p)" aria-label="Remover pagamento"><mat-icon>close</mat-icon></button>
+        @if (p.forma === 'Debito' || p.forma === 'Credito') {
+          @if (taxaDe(p); as taxa) { <span class="taxa texto-secundario">Taxa da maquininha: {{ taxa | number: '1.2-2' }}%</span> }
+        }
+      </div>
+    }
+
+    @if (simulacao(); as s) {
+      @if (pagamentos().length) {
+        <div class="linha"><span>Recebido</span><span>{{ s.totalRecebido | currency }}</span></div>
+        @if (s.restante > 0) { <div class="linha falta"><span>Falta</span><span>{{ s.restante | currency }}</span></div> }
+        @if (s.troco > 0) { <div class="linha troco"><span>Troco</span><span>{{ s.troco | currency }}</span></div> }
+      }
+    }
+    <!-- Região viva: leitores de tela anunciam pendências sem mover o foco. -->
+    <div role="status" aria-live="polite">
+      @if (simulacao(); as s) {
+        @for (a of s.avisos; track a) { <p class="aviso"><mat-icon aria-hidden="true">info</mat-icon> {{ a }}</p> }
+        @for (pend of s.pendencias; track pend) { <p class="pendencia"><mat-icon aria-hidden="true">error</mat-icon> {{ pend }}</p> }
+      }
+    </div>
+
+    @if (precisaJustificativa()) {
+      <mat-form-field class="campo-largo" subscriptSizing="dynamic">
+        <mat-label>Justificativa do estoque negativo</mat-label>
+        <input matInput [(ngModel)]="justificativaNegativo" maxlength="500" required />
+      </mat-form-field>
+    }
+
+    <mat-form-field class="campo-largo observacao" subscriptSizing="dynamic">
+      <mat-label>Observação (opcional)</mat-label>
+      <input matInput [(ngModel)]="observacao" maxlength="500" />
+    </mat-form-field>
+
+    <div class="acoes">
+      <button mat-button type="button" (click)="limpar()" [disabled]="carrinho().length === 0 || finalizando()">Limpar</button>
+      <button mat-flat-button type="button" class="finalizar" (click)="finalizar()" [disabled]="!podeFinalizar()">
+        <span class="botao-carregando">
+          @if (finalizando()) {
+            <mat-progress-spinner diameter="20" mode="indeterminate" aria-hidden="true" /> Registrando…
+          } @else {
+            <mat-icon aria-hidden="true">check</mat-icon> Finalizar venda <kbd>F9</kbd>
+          }
+        </span>
+      </button>
+    </div>
+  </aside>
+</section>

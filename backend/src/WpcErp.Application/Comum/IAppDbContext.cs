@@ -2,6 +2,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using WpcErp.Domain.Cadastros;
 using WpcErp.Domain.Estoque;
+using WpcErp.Domain.Financeiro;
+using WpcErp.Domain.Sistema;
+using WpcErp.Domain.Vendas;
 
 namespace WpcErp.Application.Comum;
 
@@ -10,7 +13,12 @@ public interface IAppDbContext
 {
     DbSet<Categoria> Categorias { get; }
     DbSet<Produto> Produtos { get; }
+    DbSet<Cliente> Clientes { get; }
     DbSet<MovimentacaoEstoque> MovimentacoesEstoque { get; }
+    DbSet<Venda> Vendas { get; }
+    DbSet<LancamentoFinanceiro> LancamentosFinanceiros { get; }
+    DbSet<TaxaCartao> TaxasCartao { get; }
+    DbSet<Configuracao> Configuracoes { get; }
 
     DatabaseFacade Database { get; }
     Task<int> SaveChangesAsync(CancellationToken ct = default);

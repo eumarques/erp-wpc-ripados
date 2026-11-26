@@ -5,7 +5,8 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { AlternarSenha } from '../../../shared/campo-senha';
 import { SessaoService } from '../../../core/auth/sessao.service';
 import { rotaPendencia } from '../../../core/auth/guards';
 import { mensagemErro } from '../../../core/http/erros';
@@ -14,7 +15,7 @@ type Etapa = 'senha' | '2fa' | 'recuperacao';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressBarModule],
+  imports: [ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressSpinnerModule, AlternarSenha],
   templateUrl: './login.html',
   styleUrl: '../auth-layout.scss',
 })

@@ -15,11 +15,31 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/configurar-2fa/configurar-2fa').then(m => m.Configurar2fa),
   },
   {
+    path: 'comprovante/:id',
+    canActivate: [autenticadoGuard, permissaoGuard(Permissao.VendasRealizar)],
+    loadComponent: () => import('./features/vendas/comprovante').then(m => m.Comprovante),
+  },
+  {
     path: '',
     canActivate: [autenticadoGuard],
     loadComponent: () => import('./layout/shell/shell').then(m => m.Shell),
     children: [
       { path: '', pathMatch: 'full', loadComponent: () => import('./features/inicio/inicio').then(m => m.Inicio) },
+      {
+        path: 'pdv',
+        canActivate: [permissaoGuard(Permissao.VendasRealizar)],
+        loadComponent: () => import('./features/vendas/pdv/pdv').then(m => m.Pdv),
+      },
+      {
+        path: 'vendas',
+        canActivate: [permissaoGuard(Permissao.VendasVisualizar)],
+        loadComponent: () => import('./features/vendas/vendas-lista').then(m => m.VendasLista),
+      },
+      {
+        path: 'configuracoes',
+        canActivate: [permissaoGuard(Permissao.ConfiguracoesGerenciar)],
+        loadComponent: () => import('./features/configuracoes/configuracoes').then(m => m.Configuracoes),
+      },
       {
         path: 'produtos',
         canActivate: [permissaoGuard(Permissao.ProdutosVisualizar)],

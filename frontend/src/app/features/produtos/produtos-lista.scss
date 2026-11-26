@@ -29,15 +29,7 @@ code { font-size: 13px; }
   &.negativo { color: var(--mat-sys-error); }
 }
 
-.selo.inativo {
-  margin-left: 8px;
-  padding: 1px 8px;
-  border-radius: 999px;
-  font: var(--mat-sys-label-small);
-  background: var(--mat-sys-surface-container-highest);
-  color: var(--mat-sys-on-surface-variant);
-}
+.marcador { margin-left: 8px; }
 
 .acoes { text-align: right; width: 56px; }
 .linha-inativa td { color: var(--mat-sys-on-surface-variant); }
-.vazio { padding: 24px 16px; text-align: center; color: var(--mat-sys-on-surface-variant); }

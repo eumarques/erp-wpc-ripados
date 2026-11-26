@@ -1,0 +1,37 @@
+h2 { display: flex; align-items: center; gap: 12px; }
+.cabecalho { margin-top: 0; }
+
+.itens, .resumo, .pagamento { font-variant-numeric: tabular-nums; }
+
+.cancelamento {
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  background: var(--mat-sys-error-container);
+  color: var(--mat-sys-on-error-container);
+}
+
+.itens {
+  width: 100%;
+  border-collapse: collapse;
+  th, td { padding: 6px 4px; border-bottom: 1px solid var(--mat-sys-outline-variant); text-align: left; }
+  th { font: var(--mat-sys-label-medium); color: var(--mat-sys-on-surface-variant); }
+  .n { text-align: right; white-space: nowrap; }
+  code { font-size: 12px; }
+}
+
+.resumo {
+  margin: 12px 0 0 auto;
+  max-width: 280px;
+  div { display: flex; justify-content: space-between; padding: 2px 0; }
+  .total { font: var(--mat-sys-title-medium); border-top: 1px solid var(--mat-sys-outline-variant); margin-top: 4px; padding-top: 6px; }
+}
+
+h3 { font: var(--mat-sys-title-small); margin: 16px 0 4px; }
+.pagamento { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; flex-wrap: wrap; }
+
+.form-cancelamento { margin-top: 16px; }
+.perigo { background: var(--mat-sys-error); color: var(--mat-sys-on-error); }
+.texto-perigo { color: var(--mat-sys-error); }

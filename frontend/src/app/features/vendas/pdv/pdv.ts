@@ -1,0 +1,274 @@
+import { Component, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
+import { CurrencyPipe, DecimalPipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { MatAutocompleteModule, MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
+import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatDialog } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatSelectModule } from '@angular/material/select';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { Subject, catchError, debounceTime, firstValueFrom, of, switchMap, tap } from 'rxjs';
+import { SessaoService } from '../../../core/auth/sessao.service';
+import { Permissao } from '../../../core/auth/permissoes';
+import { mensagemErro } from '../../../core/http/erros';
+import { Produto, ProdutosService } from '../../produtos/produtos.service';
+import {
+  FormaPagamento, ICONE_FORMA, ParametrosVenda, ROTULO_FORMA, Simulacao, VendaRequest, VendasService,
+} from '../vendas.service';
+import { VendaConcluidaDialogo } from './venda-concluida-dialogo';
+
+interface LinhaCarrinho { produto: Produto; quantidade: number; }
+interface LinhaPagamento { id: number; forma: FormaPagamento; valor: number; parcelas: number; automatico: boolean; }
+
+/** Arredondamento monetário igual ao do backend. */
+const arredondar = (v: number) => Math.round((v + Number.EPSILON) * 100) / 100;
+
+@Component({
+  selector: 'app-pdv',
+  imports: [
+    CurrencyPipe, DecimalPipe, FormsModule, MatAutocompleteModule, MatButtonModule, MatButtonToggleModule,
+    MatFormFieldModule, MatIconModule, MatInputModule, MatProgressBarModule, MatProgressSpinnerModule, MatSelectModule,
+    MatTooltipModule,
+  ],
+  templateUrl: './pdv.html',
+  styleUrl: './pdv.scss',
+  host: { '(document:keydown)': 'atalho($event)' },
+})
+export class Pdv implements OnInit {
+  private readonly produtosServico = inject(ProdutosService);
+  private readonly vendas = inject(VendasService);
+  private readonly dialogo = inject(MatDialog);
+  private readonly snack = inject(MatSnackBar);
+  private readonly sessao = inject(SessaoService);
+
+  protected readonly rotuloForma = ROTULO_FORMA;
+  protected readonly iconeForma = ICONE_FORMA;
+  protected readonly formas: FormaPagamento[] = ['Pix', 'Dinheiro', 'Debito', 'Credito'];
+  protected readonly podeEstoqueNegativo = this.sessao.pode(Permissao.EstoquePermitirNegativo);
+
+  private readonly campoBusca = viewChild.required<ElementRef<HTMLInputElement>>('campoBusca');
+
+  protected readonly parametros = signal<ParametrosVenda | null>(null);
+  protected readonly carrinho = signal<LinhaCarrinho[]>([]);
+  protected readonly pagamentos = signal<LinhaPagamento[]>([]);
+  protected readonly simulacao = signal<Simulacao | null>(null);
+  protected readonly simulando = signal(false);
+  protected readonly finalizando = signal(false);
+  protected readonly sugestoes = signal<Produto[]>([]);
+
+  protected busca = '';
+  protected descontoValor = 0;
+  protected descontoModo: 'valor' | 'percentual' = 'valor';
+  protected observacao = '';
+  protected justificativaNegativo = '';
+
+  private proximoId = 1;
+  private readonly busca$ = new Subject<string>();
+  private readonly mudancas$ = new Subject<void>();
+
+  protected readonly subtotalLocal = computed(() =>
+    arredondar(this.carrinho().reduce((s, l) => s + arredondar(l.produto.precoVenda * l.quantidade), 0)));
+
+  protected readonly parcelasCredito = computed(() => {
+    const p = this.parametros();
+    if (!p) return [];
+    return Array.from({ length: p.maximoParcelasCredito }, (_, i) => i + 1)
+      .map(n => ({ n, taxa: p.taxas.find(t => t.forma === 'Credito' && t.parcelas === n)?.percentual ?? null }));
+  });
+
+  protected readonly podeFinalizar = computed(() => {
+    const s = this.simulacao();
+    return !!s && this.carrinho().length > 0 && s.pendencias.length === 0 && !this.simulando() && !this.finalizando()
+      && (!this.precisaJustificativa() || this.justificativaNegativo.trim().length >= 5);
+  });
+
+  protected readonly precisaJustificativa = computed(() =>
+    this.podeEstoqueNegativo && this.carrinho().some(l => l.quantidade > l.produto.quantidadeEstoque));
+
+  constructor() {
+    this.busca$.pipe(
+      debounceTime(250),
+      switchMap(texto => texto.trim().length < 2 ? of(null)
+        : this.produtosServico.listar({ busca: texto.trim(), ativo: true, tamanho: 8 }).pipe(catchError(() => of(null)))),
+      takeUntilDestroyed(),
+    ).subscribe(r => this.sugestoes.set(r?.itens ?? []));
+
+    this.mudancas$.pipe(
+      tap(() => this.simulando.set(true)),
+      debounceTime(250),
+      switchMap(() => this.carrinho().length === 0 ? of(null)
+        : this.vendas.simular(this.montarRequisicao()).pipe(catchError(e => {
+            this.snack.open(mensagemErro(e), 'OK', { duration: 6000 });
+            return of(null);
+          }))),
+      takeUntilDestroyed(),
+    ).subscribe(s => {
+      this.simulacao.set(s);
+      this.simulando.set(false);
+      if (s) this.sincronizarPagamentoAutomatico(s);
+    });
+  }
+
+  async ngOnInit(): Promise<void> {
+    try {
+      this.parametros.set(await firstValueFrom(this.vendas.parametros()));
+    } catch (e) {
+      this.snack.open(mensagemErro(e), 'OK', { duration: 6000 });
+    }
+    this.focarBusca();
+  }
+
+  protected atalho(e: KeyboardEvent): void {
+    if (e.key === 'F2') { e.preventDefault(); this.focarBusca(); }
+    if (e.key === 'F9' && this.podeFinalizar()) { e.preventDefault(); this.finalizar(); }
+  }
+
+  // ---------- Produtos ----------
+
+  protected aoDigitar(texto: string): void { this.busca$.next(texto); }
+
+  /** Enter: adiciona pelo SKU exato (leitor de código de barras) ou a única sugestão. */
+  protected async aoConfirmarBusca(): Promise<void> {
+    const texto = this.busca.trim();
+    if (!texto) return;
+    const r = await firstValueFrom(this.produtosServico.listar({ busca: texto, ativo: true, tamanho: 8 }));
+    const exato = r.itens.find(p => p.sku.toUpperCase() === texto.toUpperCase()) ?? (r.itens.length === 1 ? r.itens[0] : null);
+    if (exato) this.adicionar(exato);
+    else this.sugestoes.set(r.itens);
+  }
+
+  protected aoSelecionar(e: MatAutocompleteSelectedEvent): void {
+    this.adicionar(e.option.value as Produto);
+  }
+
+  protected exibirProduto(): string { return ''; }
+
+  private adicionar(p: Produto): void {
+    const linhas = this.carrinho();
+    const existente = linhas.find(l => l.produto.id === p.id);
+    this.carrinho.set(existente
+      ? linhas.map(l => (l === existente ? { ...l, quantidade: l.quantidade + 1 } : l))
+      : [...linhas, { produto: p, quantidade: 1 }]);
+    this.busca = '';
+    this.sugestoes.set([]);
+    this.alterou();
+    this.focarBusca();
+  }
+
+  protected alterarQuantidade(linha: LinhaCarrinho, quantidade: number): void {
+    const q = Math.max(1, Math.floor(Number(quantidade) || 1));
+    this.carrinho.set(this.carrinho().map(l => (l === linha ? { ...l, quantidade: q } : l)));
+    this.alterou();
+  }
+
+  protected remover(linha: LinhaCarrinho): void {
+    this.carrinho.set(this.carrinho().filter(l => l !== linha));
+    if (this.carrinho().length === 0) this.pagamentos.set([]);
+    this.alterou();
+  }
+
+  protected itemSimulado(produtoId: string) {
+    return this.simulacao()?.itens.find(i => i.produtoId === produtoId);
+  }
+
+  // ---------- Desconto ----------
+
+  protected descontoEmReais(): number {
+    const v = Math.max(0, Number(this.descontoValor) || 0);
+    return this.descontoModo === 'percentual' ? arredondar(this.subtotalLocal() * v / 100) : arredondar(v);
+  }
+
+  // ---------- Pagamentos ----------
+
+  protected adicionarPagamento(forma: FormaPagamento): void {
+    const s = this.simulacao();
+    const lista = this.pagamentos();
+    const sozinhoPix = forma === 'Pix' && lista.length === 0;
+    const restante = s ? (lista.length === 0 ? s.total : s.restante) : 0;
+    const valor = sozinhoPix && s ? s.totalSePix : restante;
+    this.pagamentos.set([...lista, { id: this.proximoId++, forma, valor: arredondar(valor), parcelas: 1, automatico: lista.length === 0 }]);
+    this.alterou();
+  }
+
+  protected alterarPagamento(p: LinhaPagamento, mudanca: Partial<LinhaPagamento>): void {
+    this.pagamentos.set(this.pagamentos().map(x => (x.id === p.id ? { ...x, ...mudanca } : x)));
+    this.alterou();
+  }
+
+  protected removerPagamento(p: LinhaPagamento): void {
+    this.pagamentos.set(this.pagamentos().filter(x => x.id !== p.id));
+    this.alterou();
+  }
+
+  protected taxaDe(p: LinhaPagamento): number | null {
+    return this.simulacao()?.pagamentos.find(x => x.forma === p.forma && x.parcelas === p.parcelas)?.taxaPercentual ?? null;
+  }
+
+  /**
+   * Um único pagamento adicionado pelos botões acompanha o total quando o carrinho muda.
+   * Se o operador digitar o valor, deixa de ser automático.
+   */
+  private sincronizarPagamentoAutomatico(s: Simulacao): void {
+    const lista = this.pagamentos();
+    if (lista.length !== 1 || !lista[0].automatico || lista[0].forma === 'Dinheiro') return;
+    const alvo = lista[0].forma === 'Pix' ? s.totalSePix : s.total;
+    if (arredondar(lista[0].valor) !== arredondar(alvo)) {
+      this.pagamentos.set([{ ...lista[0], valor: arredondar(alvo) }]);
+      this.alterou();
+    }
+  }
+
+  // ---------- Finalização ----------
+
+  protected alterou(): void { this.mudancas$.next(); }
+
+  protected async finalizar(): Promise<void> {
+    if (!this.podeFinalizar()) return;
+    this.finalizando.set(true);
+    try {
+      const venda = await firstValueFrom(this.vendas.registrar(this.montarRequisicao()));
+      const troco = this.simulacao()?.troco ?? 0;
+      this.limpar();
+      this.dialogo.open(VendaConcluidaDialogo, { data: { venda, troco }, width: '420px', maxWidth: '95vw' })
+        .afterClosed().subscribe(() => this.focarBusca());
+    } catch (e) {
+      this.snack.open(mensagemErro(e), 'OK', { duration: 8000 });
+      this.alterou(); // atualiza estoque/preços exibidos
+    } finally {
+      this.finalizando.set(false);
+    }
+  }
+
+  protected limpar(): void {
+    this.carrinho.set([]);
+    this.pagamentos.set([]);
+    this.simulacao.set(null);
+    this.descontoValor = 0;
+    this.observacao = '';
+    this.justificativaNegativo = '';
+    this.focarBusca();
+  }
+
+  private montarRequisicao(): VendaRequest {
+    return {
+      itens: this.carrinho().map(l => ({ produtoId: l.produto.id, quantidade: l.quantidade })),
+      desconto: this.descontoEmReais(),
+      pagamentos: this.pagamentos().map(p => ({
+        forma: p.forma, valor: arredondar(Number(p.valor) || 0), parcelas: p.forma === 'Credito' ? p.parcelas : 1,
+      })).filter(p => p.valor > 0),
+      observacao: this.observacao.trim() || null,
+      justificativaEstoqueNegativo: this.justificativaNegativo.trim() || null,
+    };
+  }
+
+  private focarBusca(): void {
+    setTimeout(() => this.campoBusca().nativeElement.focus());
+  }
+}

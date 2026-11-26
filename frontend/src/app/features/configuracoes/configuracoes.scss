@@ -1,0 +1,21 @@
+.grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+.cartao {
+  background: var(--mat-sys-surface);
+  border-radius: 16px;
+  padding: 20px;
+  h2 { font: var(--mat-sys-title-medium); margin: 0 0 12px; }
+}
+
+.taxas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 12px;
+}
+
+.acoes { display: flex; justify-content: flex-end; margin-top: 16px; }

@@ -58,6 +58,7 @@ public static class SegurancaExtensions
             };
         });
 
+        services.AddSingleton<PoliticaDoisFatores>();
         services.AddSingleton<IAuthorizationHandler, AcessoLiberadoHandler>();
         services.AddAuthorization(o =>
         {

@@ -15,12 +15,14 @@
   <form [formGroup]="form" (ngSubmit)="salvar()">
     <mat-form-field>
       <mat-label>Senha atual</mat-label>
-      <input matInput type="password" formControlName="senhaAtual" autocomplete="current-password" required />
+      <input #atual matInput type="password" formControlName="senhaAtual" autocomplete="current-password" required />
+      <app-alternar-senha matSuffix [campo]="atual" />
       <mat-error>Informe a senha atual.</mat-error>
     </mat-form-field>
     <mat-form-field>
       <mat-label>Nova senha</mat-label>
-      <input matInput type="password" formControlName="novaSenha" autocomplete="new-password" required />
+      <input #nova matInput type="password" formControlName="novaSenha" autocomplete="new-password" required />
+      <app-alternar-senha matSuffix [campo]="nova" />
       <mat-hint>Mínimo 10 caracteres, com maiúscula, minúscula e número.</mat-hint>
       @if (form.controls.novaSenha.errors?.['senhaFraca']; as msg) {
         <mat-error>{{ msg }}</mat-error>
@@ -30,7 +32,8 @@
     </mat-form-field>
     <mat-form-field>
       <mat-label>Confirmar nova senha</mat-label>
-      <input matInput type="password" formControlName="confirmacao" autocomplete="new-password" required />
+      <input #confirmacao matInput type="password" formControlName="confirmacao" autocomplete="new-password" required />
+      <app-alternar-senha matSuffix [campo]="confirmacao" />
     </mat-form-field>
     @if (form.errors?.['diferentes'] && form.controls.confirmacao.touched) {
       <p class="erro-formulario">As senhas não conferem.</p>

@@ -1135,6 +1135,10 @@ namespace WpcErp.Infrastructure.Persistencia.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
+                    b.Property<decimal>("DescontoPix")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
                     b.Property<string>("MotivoCancelamento")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
@@ -1167,6 +1171,12 @@ namespace WpcErp.Infrastructure.Persistencia.Migrations
                     b.Property<Guid>("VendedorId")
                         .HasColumnType("uuid");
 
+                    b.Property<uint>("Versao")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CaixaId");
@@ -1174,6 +1184,8 @@ namespace WpcErp.Infrastructure.Persistencia.Migrations
                     b.HasIndex("CanceladaPorId");
 
                     b.HasIndex("ClienteId");
+
+                    b.HasIndex("Data");
 
                     b.HasIndex("Numero")
                         .IsUnique();
@@ -1186,7 +1198,7 @@ namespace WpcErp.Infrastructure.Persistencia.Migrations
                         {
                             t.HasCheckConstraint("CK_Vendas_Cancelamento", "\"Status\" <> 2 OR (\"CanceladaEm\" IS NOT NULL AND \"MotivoCancelamento\" IS NOT NULL)");
 
-                            t.HasCheckConstraint("CK_Vendas_Valores", "\"Subtotal\" >= 0 AND \"Desconto\" >= 0 AND \"Total\" >= 0 AND \"Desconto\" <= \"Subtotal\"");
+                            t.HasCheckConstraint("CK_Vendas_Valores", "\"Subtotal\" >= 0 AND \"Desconto\" >= 0 AND \"Total\" >= 0 AND \"Desconto\" <= \"Subtotal\" AND \"DescontoPix\" >= 0 AND \"DescontoPix\" <= \"Desconto\" AND \"Total\" = \"Subtotal\" - \"Desconto\"");
                         });
                 });
 

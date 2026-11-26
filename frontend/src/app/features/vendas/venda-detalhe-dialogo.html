@@ -1,0 +1,90 @@
+@if (venda(); as v) {
+  <h2 mat-dialog-title>
+    Venda nº {{ v.numero }}
+    <span class="selo" [class.sucesso]="v.status === 'Concluida'" [class.perigo]="v.status === 'Cancelada'">
+      {{ v.status === 'Cancelada' ? 'Cancelada' : 'Concluída' }}
+    </span>
+  </h2>
+  <mat-dialog-content>
+    <p class="texto-secundario cabecalho">
+      {{ v.data | date: 'dd/MM/yyyy HH:mm' }} · Vendedor: {{ v.vendedorNome }}
+      @if (v.clienteNome) { · Cliente: {{ v.clienteNome }} }
+    </p>
+
+    @if (v.status === 'Cancelada') {
+      <div class="cancelamento">
+        <mat-icon>block</mat-icon>
+        <div>
+          Cancelada em {{ v.canceladaEm | date: 'dd/MM/yyyy HH:mm' }} por {{ v.canceladaPorNome }}.
+          <br />Motivo: {{ v.motivoCancelamento }}
+        </div>
+      </div>
+    }
+
+    <table class="itens">
+      <thead><tr><th>Produto</th><th class="n">Qtd.</th><th class="n">Preço</th><th class="n">Desconto</th><th class="n">Total</th></tr></thead>
+      <tbody>
+        @for (i of v.itens; track i.produtoId) {
+          <tr>
+            <td><code>{{ i.sku }}</code> {{ i.nome }}</td>
+            <td class="n">{{ i.quantidade | number }}</td>
+            <td class="n">{{ i.precoUnitario | currency }}</td>
+            <td class="n">{{ i.desconto > 0 ? (i.desconto | currency) : '—' }}</td>
+            <td class="n">{{ i.total | currency }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    <div class="resumo">
+      <div><span>Subtotal</span><span>{{ v.subtotal | currency }}</span></div>
+      @if (v.desconto - v.descontoPix > 0) { <div><span>Desconto</span><span>−{{ v.desconto - v.descontoPix | currency }}</span></div> }
+      @if (v.descontoPix > 0) { <div><span>Desconto PIX</span><span>−{{ v.descontoPix | currency }}</span></div> }
+      <div class="total"><span>Total</span><span>{{ v.total | currency }}</span></div>
+    </div>
+
+    <h3>Pagamentos</h3>
+    @for (p of v.pagamentos; track $index) {
+      <div class="pagamento">
+        <span>{{ rotulo(p.forma) }}{{ p.parcelas > 1 ? ' ' + p.parcelas + 'x' : '' }}</span>
+        <span>
+          {{ p.valor | currency }}
+          @if (p.valorTaxa > 0) { <small class="texto-secundario">(taxa {{ p.taxaPercentual | number: '1.2-2' }}% = {{ p.valorTaxa | currency }})</small> }
+          @if (p.troco > 0) { <small class="texto-secundario">(troco {{ p.troco | currency }})</small> }
+        </span>
+      </div>
+    }
+    @if (v.observacao) { <p><strong>Observação:</strong> {{ v.observacao }}</p> }
+
+    @if (cancelando()) {
+      <div class="form-cancelamento">
+        <p>O cancelamento devolve os itens ao estoque e estorna os lançamentos financeiros. Esta ação não pode ser desfeita.</p>
+        <mat-form-field class="campo-largo">
+          <mat-label>Motivo do cancelamento</mat-label>
+          <textarea matInput [formControl]="motivo" rows="2" maxlength="500" required></textarea>
+          <mat-error>Informe o motivo (mínimo 5 caracteres).</mat-error>
+        </mat-form-field>
+      </div>
+    }
+    @if (erro()) { <p class="erro-formulario" role="alert">{{ erro() }}</p> }
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    @if (cancelando()) {
+      <button mat-button type="button" (click)="cancelando.set(false)">Voltar</button>
+      <button mat-flat-button type="button" class="perigo" (click)="confirmarCancelamento()" [disabled]="processando()">Confirmar cancelamento</button>
+    } @else {
+      @if (podeCancelar && v.status === 'Concluida') {
+        <button mat-button type="button" class="texto-perigo" (click)="cancelando.set(true)"><mat-icon>block</mat-icon> Cancelar venda</button>
+      }
+      @if (podeImprimir) {
+        <button mat-stroked-button type="button" (click)="imprimir()"><mat-icon>print</mat-icon> Comprovante</button>
+      }
+      <button mat-flat-button type="button" (click)="fechar()">Fechar</button>
+    }
+  </mat-dialog-actions>
+} @else {
+  <mat-dialog-content>
+    @if (erro()) { <p class="erro-formulario">{{ erro() }}</p> } @else { <mat-progress-bar mode="indeterminate" /> }
+  </mat-dialog-content>
+  <mat-dialog-actions align="end"><button mat-button type="button" (click)="fechar()">Fechar</button></mat-dialog-actions>
+}

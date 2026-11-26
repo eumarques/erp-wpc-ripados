@@ -6,8 +6,8 @@
 | 1 | Arquitetura e banco de dados | ✅ Concluída (2026-11-25) |
 | 2 | Autenticação e segurança | ✅ Concluída (2026-11-25) |
 | 3 | Produtos e estoque | ✅ Concluída (2026-11-25) |
-| 4 | Vendas e PDV | ⏳ Próxima |
-| 5 | Clientes e fornecedores | ⏳ Pendente |
+| 4 | Vendas e PDV | ✅ Concluída (2026-11-25) |
+| 5 | Clientes e fornecedores | ⏳ Próxima |
 | 6 | Compras | ⏳ Pendente |
 | 7 | Financeiro | ⏳ Pendente |
 | 8 | Dashboard e relatórios | ⏳ Pendente |
@@ -45,7 +45,20 @@ Nova migration: `dotnet ef migrations add <Nome> --project src/WpcErp.Infrastruc
 - **Frontend:** tela de Produtos (tabela paginada no servidor, filtros, margem, alerta de estoque baixo), diálogos de produto, categorias e ajuste (prévia do saldo final), tela de Movimentações com filtro por período. Menu: Produtos, Estoque.
 - **Testes:** backend 37 (10 unitários + 27 integração, incl. 12 retiradas simultâneas com saldo 5 → exatamente 5 aceitas e histórico consistente); frontend 11.
 
+## Etapa 4 — entregue
+- **Backend:** cálculo de venda no domínio (desconto manual com limite, desconto PIX configurável, troco, parcelas, taxas da maquininha, rateio), simulação, registro transacional com baixa de estoque e lançamentos financeiros, cancelamento com estorno completo, histórico com filtros (número, situação, forma, período), configurações editáveis (parâmetros de venda, dados da empresa, taxas por forma/parcelas) com validação e auditoria.
+- **Frontend:** PDV (busca/leitor de SKU com Enter, carrinho, desconto em R$ ou %, PIX com desconto automático, múltiplos pagamentos, parcelas com taxa, troco, pendências em tempo real, atalhos F2/F9), diálogo de venda concluída, comprovante 80 mm para impressão, histórico de vendas com detalhe e cancelamento, tela de Configurações. Menu: PDV, Vendas, Configurações.
+- **Testes:** backend 59 (23 unitários + 36 integração, incl. última unidade disputada por 4 vendas simultâneas e 5 cancelamentos simultâneos); frontend 12.
+
+## Revisão UI/UX (após etapa 4)
+- Fonte Inter local, modo escuro (sistema/claro/escuro), foco visível forte, link "pular para o conteúdo", foco no conteúdo ao navegar, menu agrupado por seção, página inicial com atalhos, mostrar/ocultar senha, spinner nos botões de login e finalizar venda, pendências do PDV anunciadas a leitores de tela, selos de status padronizados com texto, estados vazios com ação, números tabulares, `100dvh` no celular, suporte a movimento reduzido. Build e 12 testes do frontend OK.
+
+## Ajustes a pedido (2026-11-25)
+- 2FA de administrador desativado no ambiente de desenvolvimento (`appsettings.Development.json`). Em produção continua obrigatório. Senha do `admin` local redefinida a pedido (sem troca obrigatória).
+
 ## Pendências conhecidas
+- Seleção de cliente no PDV: entra na etapa 5 (o backend já aceita `clienteId`).
+- Vínculo da venda com caixa aberto e recebíveis do cartão por parcela: etapa 7.
 - Dockerfiles da API/web, nginx/HTTPS, forwarded headers (IP real atrás do proxy) e backup: etapa 9.
 - Tela de consulta de auditoria: etapa 9.
 - Aviso de build `expo/tsconfig.base` vem de `C:\Users\Tiago Marques\Downloads\tsconfig.json` (fora do projeto); inofensivo.
@@ -54,4 +67,4 @@ Nova migration: `dotnet ef migrations add <Nome> --project src/WpcErp.Infrastruc
 .NET 10.0.402 · Node 24.19.0 · npm 11.17.0 · Docker 29.8.2 · Git 2.55.0 · Angular 22.3.0.
 
 ## Histórico
-- 2026-11-25 — Arquitetura aprovada; etapas 1, 2 e 3 concluídas.
+- 2026-11-25 — Arquitetura aprovada; etapas 1 a 4 concluídas.

@@ -44,7 +44,7 @@
         <th mat-header-cell *matHeaderCellDef mat-sort-header>Nome</th>
         <td mat-cell *matCellDef="let p">
           {{ p.nome }}
-          @if (!p.ativo) { <span class="selo inativo">Inativo</span> }
+          @if (!p.ativo) { <span class="selo marcador">Inativo</span> }
         </td>
       </ng-container>
       <ng-container matColumnDef="categoria">
@@ -70,7 +70,7 @@
         <td mat-cell *matCellDef="let p" class="numero">
           <span class="estoque" [class.baixo]="p.abaixoDoMinimo" [class.negativo]="p.quantidadeEstoque < 0"
                 [matTooltip]="'Mínimo: ' + p.estoqueMinimo">
-            @if (p.abaixoDoMinimo) { <mat-icon>warning</mat-icon> }
+            @if (p.abaixoDoMinimo) { <mat-icon aria-hidden="true">warning</mat-icon><span class="cdk-visually-hidden">Estoque baixo:</span> }
             {{ p.quantidadeEstoque | number }} un
           </span>
         </td>
@@ -103,8 +103,18 @@
       <tr mat-header-row *matHeaderRowDef="colunas"></tr>
       <tr mat-row *matRowDef="let p; columns: colunas" [class.linha-inativa]="!p.ativo"></tr>
       <tr class="mat-row" *matNoDataRow>
-        <td class="mat-cell vazio" [attr.colspan]="colunas.length">
-          {{ carregando() ? 'Carregando…' : 'Nenhum produto encontrado.' }}
+        <td class="mat-cell estado-vazio" [attr.colspan]="colunas.length">
+          @if (carregando()) {
+            Carregando…
+          } @else {
+            <mat-icon aria-hidden="true">inventory_2</mat-icon>
+            <p>Nenhum produto encontrado com esses filtros.</p>
+            @if (podeGerenciar && categorias().length === 0) {
+              <button mat-stroked-button type="button" (click)="gerenciarCategorias()">Cadastrar a primeira categoria</button>
+            } @else if (podeGerenciar) {
+              <button mat-stroked-button type="button" (click)="novo()">Cadastrar produto</button>
+            }
+          }
         </td>
       </tr>
     </table>

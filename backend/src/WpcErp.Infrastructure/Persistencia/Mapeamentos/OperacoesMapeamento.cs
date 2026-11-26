@@ -28,8 +28,10 @@ internal sealed class VendaMapeamento : IEntityTypeConfiguration<Venda>
         b.Property(x => x.Numero).UseIdentityAlwaysColumn();
         b.HasIndex(x => x.Numero).IsUnique();
         b.HasIndex(x => new { x.Status, x.Data });
+        b.HasIndex(x => x.Data);
         b.Property(x => x.Observacao).HasMaxLength(500);
         b.Property(x => x.MotivoCancelamento).HasMaxLength(500);
+        b.Property(x => x.Versao).IsRowVersion(); // xmin
         b.HasOne(x => x.Cliente).WithMany().HasForeignKey(x => x.ClienteId);
         b.HasOne<Usuario>().WithMany().HasForeignKey(x => x.VendedorId);
         b.HasOne<Usuario>().WithMany().HasForeignKey(x => x.CanceladaPorId);
@@ -39,7 +41,8 @@ internal sealed class VendaMapeamento : IEntityTypeConfiguration<Venda>
         b.ToTable(t =>
         {
             t.HasCheckConstraint("CK_Vendas_Valores",
-                "\"Subtotal\" >= 0 AND \"Desconto\" >= 0 AND \"Total\" >= 0 AND \"Desconto\" <= \"Subtotal\"");
+                "\"Subtotal\" >= 0 AND \"Desconto\" >= 0 AND \"Total\" >= 0 AND \"Desconto\" <= \"Subtotal\" " +
+                "AND \"DescontoPix\" >= 0 AND \"DescontoPix\" <= \"Desconto\" AND \"Total\" = \"Subtotal\" - \"Desconto\"");
             t.HasCheckConstraint("CK_Vendas_Cancelamento",
                 "\"Status\" <> 2 OR (\"CanceladaEm\" IS NOT NULL AND \"MotivoCancelamento\" IS NOT NULL)");
         });

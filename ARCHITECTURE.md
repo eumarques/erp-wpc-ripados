@@ -13,6 +13,21 @@ Status: **aprovada em 2026-11-25**
 - **Validação no backend com DataAnnotations** (nativo do ASP.NET Core) em vez de FluentValidation — sem dependência extra; regras de negócio ficam nos serviços.
 - **Angular 22** (standalone, signals, Vitest) + Angular Material 22; ícones `material-symbols` hospedados localmente (sem CDN externo); `qrcode` para o QR do 2FA.
 
+## 0.4 Interface (revisão UI/UX após a etapa 4)
+- Direção visual: **Flat + Swiss minimalista, densidade de dados**, cores neutras com status em semáforo (perfil "Inventory & Stock Management" do ui-ux-pro-max). Glassmorphism foi descartado por prejudicar a legibilidade no PDV.
+- Só tokens M3 (`--mat-sys-*`); nada de cores fixas nos componentes, exceto no comprovante impresso (preto no branco). **Modo escuro** automático pelo sistema (`color-scheme: light dark`) e opção Claro/Escuro/Sistema no menu do usuário (`TemaService`, preferência local).
+- Fonte **Inter** hospedada localmente (`@fontsource-variable/inter`), sem CDN externo (CSP/LGPD); números tabulares em valores e quantidades.
+- Acessibilidade: `strong-focus-indicators`, link "Pular para o conteúdo", foco no `<main>` ao trocar de rota, `aria-current` no menu, pendências do PDV em região `aria-live`, status com texto + cor (selos `.selo.sucesso/.alerta/.perigo`), mostrar/ocultar senha, `prefers-reduced-motion`.
+- Menu agrupado (Operação / Cadastros / Administração); a página inicial mostra atalhos reais para os módulos liberados ao usuário.
+
+## 0.3 Vendas e PDV (etapa 4)
+- **`CalculadoraVenda` (Domain) é a fonte única dos totais**: o PDV chama `POST /api/vendas/simular` a cada alteração e o registro recalcula tudo. O cliente envia só produto, quantidade, desconto e pagamentos — **nunca preço ou custo**.
+- Regras: desconto manual em R$ limitado por `Vendas.DescontoMaximoVendedorPercentual` (acima disso exige `Vendas.DescontoAcimaLimite` e é auditado); **desconto PIX** (`Vendas.DescontoPixPercentual`, configurável) só quando 100% do pagamento é PIX e incide após o desconto manual; PIX/cartão não podem exceder o total; troco só sai do dinheiro; parcelamento só no crédito (até `Vendas.MaximoParcelasCredito`); **cartão exige taxa configurada** para a forma/parcelas (sem taxa = venda bloqueada, evitando lucro distorcido). Desconto rateado proporcionalmente nos itens (resíduo no maior item).
+- Registro em uma transação: bloqueia produtos → calcula com preços do cadastro → grava venda (gera número) → baixa estoque (`ServicoEstoque`) → lança receita por forma de pagamento e taxa de cartão como despesa (`LancamentosFinanceiros`).
+- **Cancelamento** não apaga: status `Cancelada` + motivo, estorno de estoque e lançamentos inversos (saldo financeiro da venda volta a zero). `xmin` na venda impede cancelamento duplo concorrente. CHECK no banco garante `Total = Subtotal - Desconto`.
+- Comprovante não fiscal (80 mm) em rota fora do layout, aberto em nova janela para impressão.
+- Lançamentos de cartão são registrados na data da venda pelo valor bruto (taxa como despesa). Recebíveis por parcela da operadora e vínculo com caixa ficam para a etapa 7.
+
 ## 0.2 Estoque (etapa 3)
 - **Saldo só muda por `Produto.Movimentar`** (setter privado): valida quantidade > 0, justificativa em ajuste manual, bloqueia negativo (ou exige justificativa quando autorizado) e devolve a `MovimentacaoEstoque` com saldo anterior/posterior.
 - **`ServicoEstoque.MovimentarAsync`** é o ponto único usado por ajustes e, nas próximas etapas, por vendas, cancelamentos e compras. Exige transação aberta; agrupa itens por produto e bloqueia as linhas com `SELECT ... FOR UPDATE` em ordem de Id (sem deadlock), recarregando entidades já rastreadas.
@@ -30,6 +45,7 @@ Status: **aprovada em 2026-11-25**
 - Alterar usuário/permissões atualiza o *security stamp* → sessão revalidada em até 1 min.
 - Bloqueio: 5 senhas erradas → 15 min. Rate limit por IP: login 10/min, global 300/min (configurável em `LimiteRequisicoes`).
 - Primeiro admin criado por `AdminInicial__Usuario/Senha` (só se não existir admin), com troca de senha obrigatória.
+- 2FA de administrador controlado por `Seguranca:Exigir2faAdministradores` (padrão `true`; `false` em `appsettings.Development.json` a pedido do proprietário). **Em Production é sempre obrigatório**, independentemente da configuração (`PoliticaDoisFatores`, coberto por teste).
 - Auditoria (`LogsAuditoria`): login/falha/bloqueio, logout, troca de senha, 2FA, criação/edição/redefinições de usuário.
 
 ## 1. Stack

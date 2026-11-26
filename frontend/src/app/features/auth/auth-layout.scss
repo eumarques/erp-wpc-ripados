@@ -1,7 +1,7 @@
 // Layout compartilhado pelas telas de autenticação (login, troca de senha, 2FA).
 :host {
   display: flex;
-  min-height: 100vh;
+  min-height: 100dvh;
   align-items: center;
   justify-content: center;
   padding: 16px;
@@ -37,7 +37,7 @@
     color: var(--mat-sys-on-primary-container);
   }
 
-  strong { display: block; font: var(--mat-sys-title-large); }
+  strong { display: block; font: var(--mat-sys-title-large); font-weight: 600; }
   span { font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
 }
 

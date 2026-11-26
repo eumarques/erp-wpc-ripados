@@ -17,6 +17,7 @@ public sealed class AuthController(
     SignInManager<Usuario> signIn,
     UserManager<Usuario> users,
     IAuditoria auditoria,
+    PoliticaDoisFatores doisFatores,
     TimeProvider relogio) : ControllerBase
 {
     private const string MsgFalha = "Usuário ou senha inválidos, ou acesso temporariamente bloqueado.";
@@ -39,7 +40,7 @@ public sealed class AuthController(
             Permissoes: User.FindAll(Permissoes.TipoClaim).Select(c => c.Value).Distinct().Order().ToList(),
             DoisFatoresAtivo: u.TwoFactorEnabled,
             ExigeTrocarSenha: u.DeveTrocarSenha,
-            ExigeConfigurar2fa: admin && !User.HasClaim(ClaimsErp.MetodoAutenticacao, ClaimsErp.Mfa));
+            ExigeConfigurar2fa: doisFatores.PendenteParaAdmin(User));
     }
 
     [HttpPost("login")]

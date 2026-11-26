@@ -12,11 +12,12 @@ import { SessaoService } from '../../../core/auth/sessao.service';
 import { rotaPendencia } from '../../../core/auth/guards';
 import { mensagemErro } from '../../../core/http/erros';
 import { camposIguais, senhaForte } from '../../../core/validadores';
+import { AlternarSenha } from '../../../shared/campo-senha';
 
 /** Usada tanto na troca obrigatória (tela cheia) quanto em "Alterar senha" dentro do sistema. */
 @Component({
   selector: 'app-trocar-senha',
-  imports: [ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule],
+  imports: [ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, AlternarSenha],
   templateUrl: './trocar-senha.html',
   styleUrl: './trocar-senha.scss',
   host: { '[class.obrigatoria]': 'obrigatoria()' },

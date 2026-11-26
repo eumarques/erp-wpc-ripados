@@ -1,0 +1,42 @@
+<section class="pagina">
+  <div class="pagina-cabecalho"><h1>Configurações</h1></div>
+  @if (carregando()) { <mat-progress-bar mode="indeterminate" /> }
+
+  <div class="grade">
+    <form class="cartao" (ngSubmit)="salvarParametros()">
+      <h2>Parâmetros de venda e empresa</h2>
+      @for (c of configuracoes(); track c.chave) {
+        <mat-form-field class="campo-largo">
+          <mat-label>{{ c.descricao }}</mat-label>
+          @if (c.tipo === 'Texto') {
+            <input matInput [(ngModel)]="c.valor" [name]="c.chave" maxlength="150" />
+          } @else {
+            <input matInput type="number" inputmode="decimal" [(ngModel)]="c.valor" [name]="c.chave"
+                   [step]="c.tipo === 'Percentual' ? '0.01' : '1'" min="0" [max]="c.tipo === 'Percentual' ? 100 : 24" />
+            @if (c.tipo === 'Percentual') { <span matTextSuffix>%</span> }
+          }
+        </mat-form-field>
+      }
+      <div class="acoes"><button mat-flat-button type="submit" [disabled]="salvando()">Salvar parâmetros</button></div>
+    </form>
+
+    <form class="cartao" (ngSubmit)="salvarTaxas()">
+      <h2>Taxas da maquininha</h2>
+      <p class="texto-secundario">
+        Percentual descontado pela operadora em cada venda. Deixe em branco as opções não aceitas:
+        o PDV não permite vender nelas.
+      </p>
+      <div class="taxas">
+        @for (t of taxas(); track t.forma + t.parcelas) {
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>{{ t.forma === 'Debito' ? 'Débito' : 'Crédito ' + t.parcelas + 'x' }}</mat-label>
+            <input matInput type="number" inputmode="decimal" min="0" max="100" step="0.01"
+                   [(ngModel)]="t.percentual" [name]="t.forma + t.parcelas" />
+            <span matTextSuffix>%</span>
+          </mat-form-field>
+        }
+      </div>
+      <div class="acoes"><button mat-flat-button type="submit" [disabled]="salvando()">Salvar taxas</button></div>
+    </form>
+  </div>
+</section>

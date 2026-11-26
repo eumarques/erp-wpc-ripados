@@ -92,8 +92,13 @@
       <tr mat-header-row *matHeaderRowDef="colunas"></tr>
       <tr mat-row *matRowDef="let m; columns: colunas"></tr>
       <tr class="mat-row" *matNoDataRow>
-        <td class="mat-cell vazio" [attr.colspan]="colunas.length">
-          {{ carregando() ? 'Carregando…' : 'Nenhuma movimentação encontrada.' }}
+        <td class="mat-cell estado-vazio" [attr.colspan]="colunas.length">
+          @if (carregando()) {
+            Carregando…
+          } @else {
+            <mat-icon aria-hidden="true">swap_vert</mat-icon>
+            <p>Nenhuma movimentação encontrada com esses filtros.</p>
+          }
         </td>
       </tr>
     </table>
