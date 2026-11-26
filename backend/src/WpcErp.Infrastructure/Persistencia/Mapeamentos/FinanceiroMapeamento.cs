@@ -38,7 +38,8 @@ internal sealed class ContaPagarMapeamento : IEntityTypeConfiguration<ContaPagar
     public void Configure(EntityTypeBuilder<ContaPagar> b)
     {
         b.ToTable("ContasPagar", t => t.HasCheckConstraint("CK_ContasPagar_Valor",
-            "\"Valor\" > 0 AND (\"ValorPago\" IS NULL OR \"ValorPago\" >= 0)"));
+            "\"Valor\" > 0 AND (\"ValorPago\" IS NULL OR \"ValorPago\" >= 0) AND \"Parcela\" BETWEEN 1 AND \"TotalParcelas\""));
+        b.HasIndex(x => x.CompraId);
         b.Property(x => x.Descricao).HasMaxLength(200);
         b.HasOne(x => x.Fornecedor).WithMany().HasForeignKey(x => x.FornecedorId);
         b.HasOne<Compra>().WithMany().HasForeignKey(x => x.CompraId);

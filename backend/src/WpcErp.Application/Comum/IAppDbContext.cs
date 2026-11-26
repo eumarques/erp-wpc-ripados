@@ -17,6 +17,11 @@ public interface IAppDbContext
     DbSet<Fornecedor> Fornecedores { get; }
     DbSet<MovimentacaoEstoque> MovimentacoesEstoque { get; }
     DbSet<Venda> Vendas { get; }
+    DbSet<Domain.Compras.Compra> Compras { get; }
+    DbSet<ContaPagar> ContasPagar { get; }
+    DbSet<ContaReceber> ContasReceber { get; }
+    DbSet<Caixa> Caixas { get; }
+    DbSet<CategoriaFinanceira> CategoriasFinanceiras { get; }
     DbSet<LancamentoFinanceiro> LancamentosFinanceiros { get; }
     DbSet<TaxaCartao> TaxasCartao { get; }
     DbSet<Configuracao> Configuracoes { get; }

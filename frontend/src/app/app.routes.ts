@@ -46,6 +46,16 @@ export const routes: Routes = [
         loadComponent: () => import('./features/produtos/produtos-lista').then(m => m.ProdutosLista),
       },
       {
+        path: 'compras',
+        canActivate: [permissaoGuard(Permissao.ComprasGerenciar)],
+        loadComponent: () => import('./features/compras/compras-lista').then(m => m.ComprasLista),
+      },
+      {
+        path: 'compras/nova',
+        canActivate: [permissaoGuard(Permissao.ComprasGerenciar)],
+        loadComponent: () => import('./features/compras/nova-compra').then(m => m.NovaCompra),
+      },
+      {
         path: 'clientes',
         canActivate: [permissaoGuard(Permissao.ClientesVisualizar)],
         loadComponent: () => import('./features/cadastros/clientes-lista').then(m => m.ClientesLista),

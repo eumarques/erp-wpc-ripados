@@ -77,6 +77,8 @@ internal sealed class CompraMapeamento : IEntityTypeConfiguration<Compra>
         b.HasIndex(x => x.Numero).IsUnique();
         b.HasIndex(x => new { x.Status, x.Data });
         b.Property(x => x.NumeroNotaFiscal).HasMaxLength(60);
+        b.Property(x => x.Versao).IsRowVersion(); // xmin
+        b.HasIndex(x => x.FornecedorId);
         b.Property(x => x.Observacao).HasMaxLength(500);
         b.Property(x => x.MotivoCancelamento).HasMaxLength(500);
         b.HasOne(x => x.Fornecedor).WithMany().HasForeignKey(x => x.FornecedorId);

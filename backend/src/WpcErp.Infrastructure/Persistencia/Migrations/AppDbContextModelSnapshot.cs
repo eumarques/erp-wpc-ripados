@@ -391,6 +391,9 @@ namespace WpcErp.Infrastructure.Persistencia.Migrations
                     b.Property<Guid?>("CanceladaPorId")
                         .HasColumnType("uuid");
 
+                    b.Property<int>("Condicao")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime>("CriadoEm")
                         .HasColumnType("timestamp with time zone");
 
@@ -427,6 +430,12 @@ namespace WpcErp.Infrastructure.Persistencia.Migrations
                     b.Property<decimal>("Total")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
+
+                    b.Property<uint>("Versao")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
 
                     b.HasKey("Id");
 
@@ -769,10 +778,16 @@ namespace WpcErp.Infrastructure.Persistencia.Migrations
                     b.Property<Guid?>("FornecedorId")
                         .HasColumnType("uuid");
 
+                    b.Property<int>("Parcela")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime?>("QuitadaEm")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TotalParcelas")
                         .HasColumnType("integer");
 
                     b.Property<decimal>("Valor")
@@ -798,7 +813,7 @@ namespace WpcErp.Infrastructure.Persistencia.Migrations
 
                     b.ToTable("ContasPagar", null, t =>
                         {
-                            t.HasCheckConstraint("CK_ContasPagar_Valor", "\"Valor\" > 0 AND (\"ValorPago\" IS NULL OR \"ValorPago\" >= 0)");
+                            t.HasCheckConstraint("CK_ContasPagar_Valor", "\"Valor\" > 0 AND (\"ValorPago\" IS NULL OR \"ValorPago\" >= 0) AND \"Parcela\" BETWEEN 1 AND \"TotalParcelas\"");
                         });
                 });
 

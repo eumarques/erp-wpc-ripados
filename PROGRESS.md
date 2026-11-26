@@ -8,8 +8,8 @@
 | 3 | Produtos e estoque | ✅ Concluída (2026-11-25) |
 | 4 | Vendas e PDV | ✅ Concluída (2026-11-25) |
 | 5 | Clientes e fornecedores | ✅ Concluída (2026-11-25) |
-| 6 | Compras | ⏳ Próxima |
-| 7 | Financeiro | ⏳ Pendente |
+| 6 | Compras | ✅ Concluída (2026-11-25) |
+| 7 | Financeiro | ⏳ Próxima |
 | 8 | Dashboard e relatórios | ⏳ Pendente |
 | 9 | Testes, auditoria e produção | ⏳ Pendente |
 
@@ -60,6 +60,12 @@ Nova migration: `dotnet ef migrations add <Nome> --project src/WpcErp.Infrastruc
 - **Backend:** clientes (PF/PJ, CPF/CNPJ com dígito verificador, telefone, e-mail, endereço com UF/CEP validados, consentimento LGPD) e fornecedores; busca por nome/documento/telefone; CPF mascarado em listagens e para quem só consulta; exportação dos dados do titular (JSON com compras) e anonimização irreversível com permissão própria `Clientes.Anonimizar`; auditoria sem dados pessoais; consulta de fornecedores liberada também para `Compras.Gerenciar`; filtro de vendas por cliente.
 - **Frontend:** telas de Clientes e Fornecedores (busca, situação, paginação, diálogos com endereço reutilizável, formatação de CPF/CNPJ/telefone), ações LGPD (exportar/anonimizar com confirmação), "Ver compras" do cliente, seleção e cadastro rápido de cliente no PDV.
 - **Testes:** backend 75 (32 unitários + 43 integração); frontend 15.
+
+## Etapa 6 — entregue
+- **Backend:** registro de compra em transação (bloqueio dos produtos, **custo médio ponderado**, entrada de estoque, à vista = conta quitada + saída no caixa; a prazo = contas a pagar parceladas mês a mês), cancelamento com saída de estoque e cancelamento/estorno do pagamento (bloqueado se parcela já paga ou se as mercadorias já foram vendidas), `xmin` contra cancelamento duplo, filtros por número/NF/situação/período.
+- **Correção encontrada pelos testes:** o bloqueio de produtos recarregava entidades já alteradas na transação e descartava o custo médio; agora só recarrega as inalteradas.
+- **Frontend:** lista de compras, tela "Nova compra" (fornecedor, itens com custo, à vista/a prazo com prévia das parcelas), detalhe com parcelas e cancelamento. Menu: Operação › Compras.
+- **Testes:** backend 83 (36 unitários + 47 integração); frontend 17.
 
 ## Pendências conhecidas
 - Vínculo da venda com caixa aberto e recebíveis do cartão por parcela: etapa 7.

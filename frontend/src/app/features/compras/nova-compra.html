@@ -1,0 +1,124 @@
+<section class="pagina">
+  <div class="pagina-cabecalho">
+    <div><h1>Nova compra</h1><span class="subtitulo">Registre a mercadoria recebida: o estoque e o custo médio são atualizados.</span></div>
+    <div class="botoes"><a mat-button routerLink="/compras">Voltar</a></div>
+  </div>
+
+  <div class="grade">
+    <div class="principal">
+      <div class="superficie bloco densa">
+        <h2>Fornecedor e nota</h2>
+        @if (fornecedor(); as f) {
+          <div class="selecionado">
+            <mat-icon aria-hidden="true">local_shipping</mat-icon>
+            <div><strong>{{ f.nomeFantasia ?? f.razaoSocial }}</strong>
+              <span class="texto-secundario">{{ f.documento ?? '' }}</span></div>
+            <button mat-icon-button type="button" (click)="fornecedor.set(null)" aria-label="Trocar fornecedor"><mat-icon>close</mat-icon></button>
+          </div>
+        } @else {
+          <mat-form-field class="campo-largo">
+            <mat-label>Fornecedor</mat-label>
+            <mat-icon matPrefix>search</mat-icon>
+            <input matInput [(ngModel)]="buscaFornecedor" (ngModelChange)="digitouFornecedor($event)" [matAutocomplete]="autoF"
+                   placeholder="Nome ou CNPJ" autocomplete="off" required />
+            <mat-autocomplete #autoF="matAutocomplete" (optionSelected)="selecionarFornecedor($event)" [displayWith]="vazio">
+              @for (f of sugestoesFornecedor(); track f.id) {
+                <mat-option [value]="f">{{ f.nomeFantasia ?? f.razaoSocial }} <span class="texto-secundario">{{ f.documento ?? '' }}</span></mat-option>
+              }
+            </mat-autocomplete>
+            <mat-hint>Não encontrou? Cadastre em Cadastros › Fornecedores.</mat-hint>
+          </mat-form-field>
+        }
+        <div class="linha-campos">
+          <mat-form-field>
+            <mat-label>Data do recebimento</mat-label>
+            <input matInput [matDatepicker]="dp" [(ngModel)]="data" [max]="hoje" />
+            <mat-datepicker-toggle matIconSuffix [for]="dp" /><mat-datepicker #dp />
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>Nº da nota fiscal</mat-label>
+            <input matInput [(ngModel)]="notaFiscal" maxlength="60" />
+          </mat-form-field>
+        </div>
+      </div>
+
+      <div class="superficie bloco densa">
+        <h2>Itens</h2>
+        <mat-form-field class="campo-largo">
+          <mat-label>Adicionar produto</mat-label>
+          <mat-icon matPrefix>add</mat-icon>
+          <input matInput [(ngModel)]="buscaProduto" (ngModelChange)="digitouProduto($event)" [matAutocomplete]="autoP"
+                 placeholder="SKU ou nome" autocomplete="off" />
+          <mat-autocomplete #autoP="matAutocomplete" (optionSelected)="adicionarProduto($event)" [displayWith]="vazio">
+            @for (p of sugestoesProduto(); track p.id) {
+              <mat-option [value]="p"><code>{{ p.sku }}</code> {{ p.nome }}
+                <span class="texto-secundario">· custo atual {{ p.custoAquisicao | currency }}</span></mat-option>
+            }
+          </mat-autocomplete>
+        </mat-form-field>
+
+        <table class="itens">
+          <thead><tr><th>Produto</th><th class="numero">Qtd.</th><th class="numero">Custo unitário</th><th class="numero">Total</th><th></th></tr></thead>
+          <tbody>
+            @for (l of linhas(); track l.produto.id) {
+              <tr>
+                <td><strong>{{ l.produto.nome }}</strong><div class="texto-secundario"><code>{{ l.produto.sku }}</code> · estoque {{ l.produto.quantidadeEstoque }} un</div></td>
+                <td class="numero"><input type="number" min="1" step="1" inputmode="numeric" [ngModel]="l.quantidade"
+                    (ngModelChange)="alterar(l, { quantidade: +$event })" aria-label="Quantidade" /></td>
+                <td class="numero"><input type="number" min="0" step="0.01" inputmode="decimal" [ngModel]="l.custoUnitario"
+                    (ngModelChange)="alterar(l, { custoUnitario: +$event })" aria-label="Custo unitário" /></td>
+                <td class="numero tabular">{{ l.quantidade * l.custoUnitario | currency }}</td>
+                <td class="acao"><button mat-icon-button type="button" (click)="remover(l)" aria-label="Remover item"><mat-icon>delete</mat-icon></button></td>
+              </tr>
+            } @empty {
+              <tr><td colspan="5" class="estado-vazio">Adicione os produtos recebidos.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <aside class="superficie bloco resumo densa">
+      <h2>Pagamento ao fornecedor</h2>
+      <mat-button-toggle-group [value]="condicao()" (change)="condicao.set($event.value)" aria-label="Condição de pagamento" class="condicao">
+        <mat-button-toggle value="AVista">À vista</mat-button-toggle>
+        <mat-button-toggle value="APrazo">A prazo</mat-button-toggle>
+      </mat-button-toggle-group>
+      @if (condicao() === 'APrazo') {
+        <div class="linha-campos">
+          <mat-form-field>
+            <mat-label>Parcelas</mat-label>
+            <mat-select [value]="parcelas()" (selectionChange)="parcelas.set($event.value)">
+              @for (n of opcoesParcelas; track n) { <mat-option [value]="n">{{ n }}x</mat-option> }
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>1º vencimento</mat-label>
+            <input matInput [matDatepicker]="dv" [value]="primeiroVencimento()" (dateChange)="primeiroVencimento.set($event.value)" />
+            <mat-datepicker-toggle matIconSuffix [for]="dv" /><mat-datepicker #dv />
+          </mat-form-field>
+        </div>
+        <ul class="parcelas">
+          @for (p of previa(); track p.numero) {
+            <li><span>{{ p.numero }}ª · {{ p.vencimento | date: 'dd/MM/yyyy' }}</span><span class="tabular">{{ p.valor | currency }}</span></li>
+          }
+        </ul>
+        <p class="texto-secundario dica">As parcelas viram contas a pagar no Financeiro.</p>
+      } @else {
+        <p class="texto-secundario dica">O valor sai do caixa na data do registro.</p>
+      }
+      <mat-form-field class="campo-largo">
+        <mat-label>Observação</mat-label>
+        <input matInput [(ngModel)]="observacao" maxlength="500" />
+      </mat-form-field>
+      <div class="total"><span>Total da compra</span><strong class="tabular">{{ total() | currency }}</strong></div>
+      @if (erro()) { <p class="erro-formulario" role="alert">{{ erro() }}</p> }
+      <button mat-flat-button type="button" class="salvar" (click)="salvar()" [disabled]="!podeSalvar()">
+        <span class="botao-carregando">
+          @if (salvando()) { <mat-progress-spinner diameter="18" mode="indeterminate" aria-hidden="true" /> Registrando… }
+          @else { <mat-icon aria-hidden="true">inventory</mat-icon> Registrar compra }
+        </span>
+      </button>
+    </aside>
+  </div>
+</section>

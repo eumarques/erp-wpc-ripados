@@ -27,6 +27,21 @@ public sealed class Produto : Entidade
     public bool AbaixoDoMinimo => QuantidadeEstoque <= EstoqueMinimo;
 
     /// <summary>
+    /// Custo médio ponderado após uma entrada de compra (chamar ANTES de movimentar o estoque).
+    /// Com saldo zero ou negativo, o custo passa a ser o da compra.
+    /// </summary>
+    public void RecalcularCustoMedio(int quantidadeEntrada, decimal custoUnitarioEntrada)
+    {
+        if (quantidadeEntrada <= 0) throw new RegraNegocioException("A quantidade deve ser maior que zero.");
+        if (custoUnitarioEntrada < 0) throw new RegraNegocioException("O custo não pode ser negativo.");
+        var saldo = QuantidadeEstoque;
+        CustoAquisicao = saldo <= 0
+            ? custoUnitarioEntrada
+            : Math.Round((saldo * CustoAquisicao + quantidadeEntrada * custoUnitarioEntrada) / (saldo + quantidadeEntrada),
+                2, MidpointRounding.AwayFromZero);
+    }
+
+    /// <summary>
     /// Única forma de alterar o saldo: aplica a movimentação e devolve o registro de histórico.
     /// O chamador deve ter bloqueado a linha do produto (SELECT ... FOR UPDATE) dentro de uma transação.
     /// </summary>

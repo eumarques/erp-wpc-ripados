@@ -29,8 +29,11 @@ public sealed class AppDbContext(
         await Database.ExecuteSqlAsync(
             $"SELECT 1 FROM \"Produtos\" WHERE \"Id\" = ANY({lista}) ORDER BY \"Id\" FOR UPDATE", ct);
 
-        // Instâncias já rastreadas podem ter saldo antigo: recarrega após obter o bloqueio.
-        foreach (var entry in ChangeTracker.Entries<Produto>().Where(e => lista.Contains(e.Entity.Id)).ToList())
+        // Instâncias rastreadas e inalteradas podem ter saldo antigo: recarrega após obter o bloqueio.
+        // As já modificadas nesta transação foram lidas sob bloqueio e não podem perder as alterações
+        // (ex.: custo médio recalculado antes da entrada de estoque).
+        foreach (var entry in ChangeTracker.Entries<Produto>()
+                     .Where(e => lista.Contains(e.Entity.Id) && e.State == EntityState.Unchanged).ToList())
             await entry.ReloadAsync(ct);
 
         return await Produtos.Where(p => lista.Contains(p.Id)).ToListAsync(ct);

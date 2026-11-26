@@ -20,6 +20,8 @@ public sealed class ContaPagar : Entidade
     public Guid? FornecedorId { get; set; }
     public Fornecedor? Fornecedor { get; set; }
     public Guid? CompraId { get; set; }
+    public int Parcela { get; set; } = 1;
+    public int TotalParcelas { get; set; } = 1;
     public Guid CategoriaFinanceiraId { get; set; }
     public CategoriaFinanceira? CategoriaFinanceira { get; set; }
     public decimal Valor { get; set; }

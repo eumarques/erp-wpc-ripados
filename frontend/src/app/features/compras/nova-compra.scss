@@ -1,0 +1,61 @@
+.grade {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 20px;
+  align-items: start;
+  @media (max-width: 1023px) { grid-template-columns: minmax(0, 1fr); }
+}
+
+.principal { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+
+.bloco { padding: 20px; h2 { font-size: 15px; font-weight: 650; margin: 0 0 14px; } }
+
+.selecionado {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 8px 8px 14px;
+  margin-bottom: 16px;
+  border-radius: 8px;
+  background: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+  > div { flex: 1; display: flex; flex-direction: column; }
+}
+
+.itens {
+  width: 100%;
+  border-collapse: collapse;
+  th { font-size: 12px; font-weight: 600; text-transform: uppercase; color: var(--mat-sys-on-surface-variant); text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--mat-sys-outline-variant); }
+  td { padding: 8px 6px; border-bottom: 1px solid var(--mat-sys-outline-variant); vertical-align: middle; }
+  th.numero, td.numero { text-align: right; }
+  .acao { width: 48px; }
+  input {
+    width: 96px; text-align: right; font: inherit; padding: 6px 8px; border-radius: 6px; background: transparent; color: inherit;
+    border: 1px solid var(--mat-sys-outline-variant); font-variant-numeric: tabular-nums;
+  }
+  .texto-secundario { font-size: 12px; }
+}
+
+.resumo {
+  @media (min-width: 1024px) { position: sticky; top: 76px; }
+  .condicao { margin-bottom: 14px; }
+  .dica { font-size: 12px; margin: 4px 0 12px; }
+}
+
+.parcelas {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  li { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px dashed var(--mat-sys-outline-variant); font-size: 13px; }
+}
+
+.total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 12px 0;
+  border-top: 1px solid var(--mat-sys-outline-variant);
+  strong { font-size: 22px; font-weight: 700; }
+}
+
+.salvar { width: 100%; height: 46px; }

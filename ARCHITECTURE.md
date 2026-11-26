@@ -13,6 +13,11 @@ Status: **aprovada em 2026-11-25**
 - **Validação no backend com DataAnnotations** (nativo do ASP.NET Core) em vez de FluentValidation — sem dependência extra; regras de negócio ficam nos serviços.
 - **Angular 22** (standalone, signals, Vitest) + Angular Material 22; ícones `material-symbols` hospedados localmente (sem CDN externo); `qrcode` para o QR do 2FA.
 
+## 0.5 Cadastros e compras (etapas 5–6)
+- CPF/CNPJ validados por dígito verificador (`DocumentoFiscal`) no backend e no frontend; CPF mascarado em listagens e para quem não gerencia clientes; auditoria de clientes sem dados pessoais. LGPD: exportação (JSON) e anonimização (`Clientes.Anonimizar`), mantendo as vendas sem identificação.
+- Compras: custo do produto = **custo médio ponderado** recalculado antes da entrada; cancelamento não recalcula custo. Pagamento ao fornecedor gera `ContasPagar` (à vista já quitada + lançamento de saída; a prazo em parcelas mensais, centavos na 1ª).
+- `BloquearProdutosAsync` recarrega apenas entidades inalteradas (as modificadas na transação já foram lidas sob bloqueio).
+
 ## 0.4 Interface (revisão UI/UX após a etapa 4)
 - Direção visual: **Flat + Swiss minimalista, densidade de dados**, cores neutras com status em semáforo (perfil "Inventory & Stock Management" do ui-ux-pro-max). Glassmorphism foi descartado por prejudicar a legibilidade no PDV.
 - **Paleta própria** gerada por `ng g @angular/material:theme-color` em `src/_theme-colors.scss`: verde-floresta `#2F5D4E` (primária), madeira `#9C6B3C` (terciária), neutro esverdeado. Barra lateral escura fixa (`--barra-*`) com destaque cor de madeira; logotipo em CSS (ripas).

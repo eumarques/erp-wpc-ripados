@@ -25,6 +25,7 @@ export const MENU: SecaoMenu[] = [
     itens: [
       { rotulo: 'PDV', icone: 'point_of_sale', rota: '/pdv', permissao: Permissao.VendasRealizar, descricao: 'Registrar vendas no balcão' },
       { rotulo: 'Vendas', icone: 'receipt_long', rota: '/vendas', permissao: Permissao.VendasVisualizar, descricao: 'Histórico, comprovantes e cancelamentos' },
+      { rotulo: 'Compras', icone: 'inventory', rota: '/compras', permissao: Permissao.ComprasGerenciar, descricao: 'Entrada de mercadorias e custos' },
     ],
   },
   {
