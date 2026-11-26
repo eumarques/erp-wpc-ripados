@@ -25,6 +25,8 @@ import {
 import { VendaConcluidaDialogo } from './venda-concluida-dialogo';
 import { CadastrosService, ClienteResumo } from '../../cadastros/cadastros.service';
 import { ClienteDialogo } from '../../cadastros/cliente-dialogo';
+import { FinanceiroService } from '../../financeiro/financeiro.service';
+import { RouterLink } from '@angular/router';
 
 interface LinhaCarrinho { produto: Produto; quantidade: number; }
 interface LinhaPagamento { id: number; forma: FormaPagamento; valor: number; parcelas: number; automatico: boolean; }
@@ -35,7 +37,7 @@ const arredondar = (v: number) => Math.round((v + Number.EPSILON) * 100) / 100;
 @Component({
   selector: 'app-pdv',
   imports: [
-    CurrencyPipe, DecimalPipe, FormsModule, MatAutocompleteModule, MatButtonModule, MatButtonToggleModule,
+    CurrencyPipe, DecimalPipe, FormsModule, RouterLink, MatAutocompleteModule, MatButtonModule, MatButtonToggleModule,
     MatFormFieldModule, MatIconModule, MatInputModule, MatProgressBarModule, MatProgressSpinnerModule, MatSelectModule,
     MatTooltipModule,
   ],
@@ -50,6 +52,7 @@ export class Pdv implements OnInit {
   private readonly snack = inject(MatSnackBar);
   private readonly sessao = inject(SessaoService);
   private readonly cadastros = inject(CadastrosService);
+  private readonly financeiro = inject(FinanceiroService);
 
   protected readonly rotuloForma = ROTULO_FORMA;
   protected readonly iconeForma = ICONE_FORMA;
@@ -140,8 +143,16 @@ export class Pdv implements OnInit {
     } catch (e) {
       this.snack.open(mensagemErro(e), 'OK', { duration: 6000 });
     }
+    if (this.sessao.pode(Permissao.CaixaOperar)) {
+      try { this.caixaAberto.set(!!(await firstValueFrom(this.financeiro.caixaAtual()))); } catch { /* aviso opcional */ }
+    } else {
+      this.caixaAberto.set(null);
+    }
     this.focarBusca();
   }
+
+  /** Dinheiro exige caixa aberto (backend valida; aqui só orienta o operador). */
+  protected readonly caixaAberto = signal<boolean | null>(null);
 
   protected atalho(e: KeyboardEvent): void {
     if (e.key === 'F2') { e.preventDefault(); this.focarBusca(); }

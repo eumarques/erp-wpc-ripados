@@ -56,6 +56,31 @@ export const routes: Routes = [
         loadComponent: () => import('./features/compras/nova-compra').then(m => m.NovaCompra),
       },
       {
+        path: 'caixa',
+        canActivate: [permissaoGuard(Permissao.CaixaOperar)],
+        loadComponent: () => import('./features/financeiro/caixa').then(m => m.CaixaPagina),
+      },
+      {
+        path: 'financeiro/contas-pagar', data: { tipo: 'pagar' },
+        canActivate: [permissaoGuard(Permissao.FinanceiroVisualizar)],
+        loadComponent: () => import('./features/financeiro/contas').then(m => m.Contas),
+      },
+      {
+        path: 'financeiro/contas-receber', data: { tipo: 'receber' },
+        canActivate: [permissaoGuard(Permissao.FinanceiroVisualizar)],
+        loadComponent: () => import('./features/financeiro/contas').then(m => m.Contas),
+      },
+      {
+        path: 'financeiro/fluxo',
+        canActivate: [permissaoGuard(Permissao.FinanceiroVisualizar)],
+        loadComponent: () => import('./features/financeiro/fluxo-caixa').then(m => m.FluxoCaixa),
+      },
+      {
+        path: 'financeiro/resultado',
+        canActivate: [permissaoGuard(Permissao.FinanceiroVisualizar)],
+        loadComponent: () => import('./features/financeiro/resultado').then(m => m.ResultadoPagina),
+      },
+      {
         path: 'clientes',
         canActivate: [permissaoGuard(Permissao.ClientesVisualizar)],
         loadComponent: () => import('./features/cadastros/clientes-lista').then(m => m.ClientesLista),

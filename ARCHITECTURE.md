@@ -13,6 +13,12 @@ Status: **aprovada em 2026-11-25**
 - **Validação no backend com DataAnnotations** (nativo do ASP.NET Core) em vez de FluentValidation — sem dependência extra; regras de negócio ficam nos serviços.
 - **Angular 22** (standalone, signals, Vitest) + Angular Material 22; ícones `material-symbols` hospedados localmente (sem CDN externo); `qrcode` para o QR do 2FA.
 
+## 0.6 Financeiro (etapa 7)
+- **Caixa físico único** (índice parcial: um aberto). Todo lançamento em dinheiro carrega `CaixaId`; esperado = abertura + entradas em dinheiro − saídas em dinheiro (vendas, quitações, suprimento, sangria). PIX/cartão não entram na gaveta.
+- **Regimes no DRE:** vendas por competência (data da venda, só concluídas: receita, descontos, CMV = custo congelado na venda, taxas); despesas e outras receitas por caixa (lançamentos líquidos de estornos), excluindo origens de venda, suprimento/sangria e a categoria "Compras de mercadorias" (vira estoque → CMV).
+- Categoria "Suprimento e sangria" tem tipo `Transferencia` (não é receita nem despesa). Categorias automáticas (Vendas, Taxas, Compras, Transferências) não aceitam lançamento manual.
+- Contas e caixa com `xmin` (concorrência otimista); quitação/estorno sempre geram lançamento (imutável) — nada é apagado.
+
 ## 0.5 Cadastros e compras (etapas 5–6)
 - CPF/CNPJ validados por dígito verificador (`DocumentoFiscal`) no backend e no frontend; CPF mascarado em listagens e para quem não gerencia clientes; auditoria de clientes sem dados pessoais. LGPD: exportação (JSON) e anonimização (`Clientes.Anonimizar`), mantendo as vendas sem identificação.
 - Compras: custo do produto = **custo médio ponderado** recalculado antes da entrada; cancelamento não recalcula custo. Pagamento ao fornecedor gera `ContasPagar` (à vista já quitada + lançamento de saída; a prazo em parcelas mensais, centavos na 1ª).

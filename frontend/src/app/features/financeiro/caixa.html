@@ -1,0 +1,62 @@
+<section class="pagina">
+  <div class="pagina-cabecalho">
+    <div><h1>Caixa</h1><span class="subtitulo">Controle do dinheiro em espécie da gaveta.</span></div>
+    @if (atual()) {
+      <div class="botoes">
+        <button mat-stroked-button type="button" (click)="suprimento()"><mat-icon>add_card</mat-icon> Suprimento</button>
+        <button mat-stroked-button type="button" (click)="sangria()"><mat-icon>output</mat-icon> Sangria</button>
+        <button mat-flat-button type="button" (click)="fechar()"><mat-icon>lock</mat-icon> Fechar caixa</button>
+      </div>
+    }
+  </div>
+  @if (carregando()) { <mat-progress-bar mode="indeterminate" /> }
+
+  @if (atual(); as c) {
+    <div class="status superficie aberto">
+      <mat-icon aria-hidden="true">lock_open</mat-icon>
+      <div><strong>Caixa aberto</strong>
+        <span class="texto-secundario">desde {{ c.abertoEm | date: 'dd/MM/yyyy HH:mm' }} por {{ c.abertoPorNome }}</span></div>
+    </div>
+    <div class="cards">
+      <div class="card superficie"><span>Abertura</span><strong class="tabular">{{ c.valorAbertura | currency }}</strong></div>
+      <div class="card superficie"><span>Vendas em dinheiro</span><strong class="tabular positivo">+ {{ c.vendasDinheiro | currency }}</strong></div>
+      <div class="card superficie"><span>Suprimentos e outras entradas</span>
+        <strong class="tabular positivo">+ {{ c.suprimentos + c.outrasEntradasDinheiro | currency }}</strong></div>
+      <div class="card superficie"><span>Sangrias e saídas</span>
+        <strong class="tabular negativo">− {{ c.sangrias + c.saidasDinheiro | currency }}</strong></div>
+      <div class="card superficie destaque"><span>Esperado na gaveta</span><strong class="tabular">{{ c.saldoEsperado | currency }}</strong></div>
+    </div>
+  } @else if (!carregando()) {
+    <div class="fechado superficie">
+      <mat-icon aria-hidden="true">point_of_sale</mat-icon>
+      <h2>O caixa está fechado</h2>
+      <p class="texto-secundario">Abra o caixa para receber e devolver dinheiro no PDV. PIX e cartão funcionam com o caixa fechado.</p>
+      <button mat-flat-button type="button" (click)="abrir()"><mat-icon>lock_open</mat-icon> Abrir caixa</button>
+    </div>
+  }
+
+  <h2 class="titulo-secao">Últimos fechamentos</h2>
+  <div class="tabela-container">
+    <table class="historico">
+      <thead><tr><th>Abertura</th><th>Fechamento</th><th>Responsável</th><th class="numero">Esperado</th><th class="numero">Contado</th><th class="numero">Diferença</th><th>Observação</th></tr></thead>
+      <tbody>
+        @for (h of historico(); track h.id) {
+          <tr>
+            <td>{{ h.abertoEm | date: 'dd/MM HH:mm' }}</td>
+            <td>{{ h.fechadoEm | date: 'dd/MM HH:mm' }}</td>
+            <td>{{ h.fechadoPorNome }}</td>
+            <td class="numero">{{ h.saldoEsperado | currency }}</td>
+            <td class="numero">{{ h.valorInformado | currency }}</td>
+            <td class="numero">
+              @if (h.diferenca === 0) { <span class="selo sucesso">Conferido</span> }
+              @else { <span class="selo" [class.perigo]="(h.diferenca ?? 0) < 0" [class.alerta]="(h.diferenca ?? 0) > 0">{{ h.diferenca | currency }}</span> }
+            </td>
+            <td class="obs">{{ h.observacao ?? '—' }}</td>
+          </tr>
+        } @empty {
+          <tr><td colspan="7" class="estado-vazio">Nenhum caixa fechado ainda.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>

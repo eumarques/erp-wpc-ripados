@@ -61,6 +61,17 @@ public sealed class ApiFixture : IAsyncLifetime
             await db.Database.MigrateAsync();
         Fabrica = new FabricaApi(Conexao, loginPorMinuto: 100000);
         _ = Fabrica.Server; // inicia a aplicação (executa o seed)
+        await GarantirCaixaAbertoAsync();
+    }
+
+    /// <summary>Vendas/estornos em dinheiro exigem caixa aberto; os testes compartilham um caixa.</summary>
+    public async Task GarantirCaixaAbertoAsync()
+    {
+        await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(Conexao).Options, TimeProvider.System);
+        if (await db.Caixas.AnyAsync(c => c.Status == Domain.Financeiro.StatusCaixa.Aberto)) return;
+        var admin = await db.Users.FirstAsync(u => u.UserName == FabricaApi.AdminInicialUsuario);
+        db.Caixas.Add(new Domain.Financeiro.Caixa { AbertoEm = DateTime.UtcNow, AbertoPorId = admin.Id, ValorAbertura = 500 });
+        await db.SaveChangesAsync();
     }
 
     public async Task DisposeAsync()

@@ -12,4 +12,5 @@ public static class CategoriasFinanceirasPadrao
     public static readonly Guid Salarios = new("0193a000-0000-7000-8000-000000000105");
     public static readonly Guid Impostos = new("0193a000-0000-7000-8000-000000000106");
     public static readonly Guid OutrasDespesas = new("0193a000-0000-7000-8000-000000000107");
+    public static readonly Guid TransferenciasCaixa = new("0193a000-0000-7000-8000-000000000201");
 }

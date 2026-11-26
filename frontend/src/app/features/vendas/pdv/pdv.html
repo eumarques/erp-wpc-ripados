@@ -118,9 +118,14 @@
     <div class="linha total"><span>Total</span><span>{{ (simulacao()?.total ?? 0) | currency }}</span></div>
 
     <h2>Pagamento</h2>
+    @if (caixaAberto() === false) {
+      <p class="aviso-caixa"><mat-icon aria-hidden="true">lock</mat-icon>
+        <span>Caixa fechado: pagamento em dinheiro indisponível. <a routerLink="/caixa">Abrir caixa</a></span></p>
+    }
     <div class="formas">
       @for (f of formas; track f) {
-        <button mat-stroked-button type="button" (click)="adicionarPagamento(f)" [disabled]="carrinho().length === 0">
+        <button mat-stroked-button type="button" (click)="adicionarPagamento(f)"
+                [disabled]="carrinho().length === 0 || (f === 'Dinheiro' && caixaAberto() === false)">
           <mat-icon>{{ iconeForma[f] }}</mat-icon> {{ rotuloForma[f] }}
         </button>
       }

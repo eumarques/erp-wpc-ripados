@@ -619,6 +619,12 @@ namespace WpcErp.Infrastructure.Persistencia.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
+                    b.Property<uint>("Versao")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.HasKey("Id");
 
                     b.HasIndex("AbertoPorId");
@@ -743,6 +749,14 @@ namespace WpcErp.Infrastructure.Persistencia.Migrations
                             CriadoEm = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Nome = "Outras despesas",
                             Tipo = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("0193a000-0000-7000-8000-000000000201"),
+                            Ativo = true,
+                            CriadoEm = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Nome = "Suprimento e sangria de caixa",
+                            Tipo = 3
                         });
                 });
 
@@ -800,6 +814,12 @@ namespace WpcErp.Infrastructure.Persistencia.Migrations
 
                     b.Property<DateOnly>("Vencimento")
                         .HasColumnType("date");
+
+                    b.Property<uint>("Versao")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
 
                     b.HasKey("Id");
 
@@ -871,6 +891,12 @@ namespace WpcErp.Infrastructure.Persistencia.Migrations
 
                     b.Property<Guid?>("VendaId")
                         .HasColumnType("uuid");
+
+                    b.Property<uint>("Versao")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
 
                     b.HasKey("Id");
 

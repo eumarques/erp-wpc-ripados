@@ -1,0 +1,22 @@
+.totais {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.total {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  span { font-size: 13px; color: var(--mat-sys-on-surface-variant); }
+  strong { font-size: 20px; font-weight: 700; }
+  &.atencao { border-left: 3px solid var(--mat-sys-error); strong { color: var(--mat-sys-error); } }
+}
+
+table { min-width: 900px; }
+.nowrap { white-space: nowrap; .selo { margin-left: 6px; } }
+.pequeno { font-size: 12px; }
+.acoes { text-align: right; white-space: nowrap; width: 150px; > * { vertical-align: middle; } }
+.quitar { height: 32px; }

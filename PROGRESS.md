@@ -9,8 +9,8 @@
 | 4 | Vendas e PDV | ✅ Concluída (2026-11-25) |
 | 5 | Clientes e fornecedores | ✅ Concluída (2026-11-25) |
 | 6 | Compras | ✅ Concluída (2026-11-25) |
-| 7 | Financeiro | ⏳ Próxima |
-| 8 | Dashboard e relatórios | ⏳ Pendente |
+| 7 | Financeiro | ✅ Concluída (2026-11-25) |
+| 8 | Dashboard e relatórios | ⏳ Próxima |
 | 9 | Testes, auditoria e produção | ⏳ Pendente |
 
 ## Como rodar (desenvolvimento)
@@ -66,6 +66,14 @@ Nova migration: `dotnet ef migrations add <Nome> --project src/WpcErp.Infrastruc
 - **Correção encontrada pelos testes:** o bloqueio de produtos recarregava entidades já alteradas na transação e descartava o custo médio; agora só recarrega as inalteradas.
 - **Frontend:** lista de compras, tela "Nova compra" (fornecedor, itens com custo, à vista/a prazo com prévia das parcelas), detalhe com parcelas e cancelamento. Menu: Operação › Compras.
 - **Testes:** backend 83 (36 unitários + 47 integração); frontend 17.
+
+## Etapa 7 — entregue
+- **Caixa:** abertura, suprimento, sangria (não excede o esperado), fechamento com conferência (diferença exige observação), histórico. **Venda e estorno em dinheiro exigem caixa aberto** e ficam vinculados a ele; PDV avisa e desabilita "Dinheiro" com o caixa fechado.
+- **Contas a pagar/receber:** criação manual parcelada, quitação (valor com juros/desconto, data, forma; dinheiro passa pelo caixa), estorno com lançamento inverso, cancelamento; totais (em aberto, vencido, vence hoje, 7 dias); parcelas de compra só se cancelam pela compra; `xmin` contra quitação dupla.
+- **Fluxo de caixa:** lançamentos realizados com filtros e totais; receitas/despesas avulsas (categorias automáticas bloqueadas); categorias financeiras.
+- **Resultado (DRE):** receita bruta, descontos, receita líquida, CMV, lucro bruto, taxas de cartão, despesas operacionais por categoria, outras receitas, lucro líquido e margens — vendas canceladas excluídas.
+- **Correção:** consultas filtravam depois da projeção para DTO (não traduzível pelo EF); filtros movidos para a entidade.
+- **Testes:** backend 90 (39 unitários + 51 integração); frontend 17.
 
 ## Pendências conhecidas
 - Vínculo da venda com caixa aberto e recebíveis do cartão por parcela: etapa 7.

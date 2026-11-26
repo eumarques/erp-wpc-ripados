@@ -1,0 +1,49 @@
+.status {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  margin-bottom: 16px;
+  > div { display: flex; flex-direction: column; }
+  &.aberto mat-icon { color: var(--mat-sys-primary); }
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 14px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 18px;
+  span { font-size: 13px; color: var(--mat-sys-on-surface-variant); }
+  strong { font-size: 22px; font-weight: 700; }
+  .positivo { color: var(--mat-sys-primary); }
+  .negativo { color: var(--mat-sys-error); }
+  &.destaque { background: var(--mat-sys-primary-container); color: var(--mat-sys-on-primary-container); border-color: transparent;
+    span { color: inherit; opacity: 0.85; } }
+}
+
+.fechado {
+  text-align: center;
+  padding: 40px 24px;
+  mat-icon { font-size: 44px; width: 44px; height: 44px; color: var(--mat-sys-on-surface-variant); }
+  h2 { font-size: 18px; font-weight: 650; margin: 8px 0 4px; }
+  p { max-width: 460px; margin: 0 auto 16px; }
+}
+
+.titulo-secao { font-size: 15px; font-weight: 650; margin: 28px 0 12px; }
+
+.historico {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  th { font-size: 12px; font-weight: 600; text-transform: uppercase; color: var(--mat-sys-on-surface-variant); text-align: left;
+    padding: 12px 16px; background: var(--mat-sys-surface-container-low); }
+  td { padding: 12px 16px; border-top: 1px solid var(--mat-sys-outline-variant); }
+  .obs { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}

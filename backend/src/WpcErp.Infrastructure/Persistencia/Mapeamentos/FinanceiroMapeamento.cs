@@ -29,7 +29,8 @@ internal sealed class CategoriaFinanceiraMapeamento : IEntityTypeConfiguration<C
             C(CategoriasFinanceirasPadrao.ContasConsumo, "Energia, água e internet", D),
             C(CategoriasFinanceirasPadrao.Salarios, "Salários e encargos", D),
             C(CategoriasFinanceirasPadrao.Impostos, "Impostos", D),
-            C(CategoriasFinanceirasPadrao.OutrasDespesas, "Outras despesas", D));
+            C(CategoriasFinanceirasPadrao.OutrasDespesas, "Outras despesas", D),
+            C(CategoriasFinanceirasPadrao.TransferenciasCaixa, "Suprimento e sangria de caixa", TipoCategoriaFinanceira.Transferencia));
     }
 }
 
@@ -40,6 +41,7 @@ internal sealed class ContaPagarMapeamento : IEntityTypeConfiguration<ContaPagar
         b.ToTable("ContasPagar", t => t.HasCheckConstraint("CK_ContasPagar_Valor",
             "\"Valor\" > 0 AND (\"ValorPago\" IS NULL OR \"ValorPago\" >= 0) AND \"Parcela\" BETWEEN 1 AND \"TotalParcelas\""));
         b.HasIndex(x => x.CompraId);
+        b.Property(x => x.Versao).IsRowVersion();
         b.Property(x => x.Descricao).HasMaxLength(200);
         b.HasOne(x => x.Fornecedor).WithMany().HasForeignKey(x => x.FornecedorId);
         b.HasOne<Compra>().WithMany().HasForeignKey(x => x.CompraId);
@@ -57,6 +59,7 @@ internal sealed class ContaReceberMapeamento : IEntityTypeConfiguration<ContaRec
         b.Property(x => x.Descricao).HasMaxLength(200);
         b.HasOne(x => x.Cliente).WithMany().HasForeignKey(x => x.ClienteId);
         b.HasOne<Venda>().WithMany().HasForeignKey(x => x.VendaId);
+        b.Property(x => x.Versao).IsRowVersion();
         b.HasOne(x => x.CategoriaFinanceira).WithMany().HasForeignKey(x => x.CategoriaFinanceiraId);
         b.HasIndex(x => new { x.Status, x.Vencimento });
     }
@@ -85,6 +88,7 @@ internal sealed class CaixaMapeamento : IEntityTypeConfiguration<Caixa>
         b.Property(x => x.Observacao).HasMaxLength(500);
         b.HasOne<Usuario>().WithMany().HasForeignKey(x => x.AbertoPorId);
         b.HasOne<Usuario>().WithMany().HasForeignKey(x => x.FechadoPorId);
+        b.Property(x => x.Versao).IsRowVersion();
         // Apenas um caixa aberto por vez.
         b.HasIndex(x => x.Status).IsUnique().HasFilter("\"Status\" = 1");
     }

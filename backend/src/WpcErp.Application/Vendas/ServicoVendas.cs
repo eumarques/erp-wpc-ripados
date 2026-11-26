@@ -16,6 +16,7 @@ public sealed class ServicoVendas(
     IAppDbContext db,
     ServicoEstoque estoque,
     ServicoConfiguracoes configuracoes,
+    Financeiro.ServicoCaixa caixas,
     IUsuarioAtual usuario,
     IAuditoria auditoria,
     TimeProvider relogio)
@@ -63,6 +64,9 @@ public sealed class ServicoVendas(
         var calculo = Calcular(req, produtos, parametros, aut);
         var agora = relogio.GetUtcNow().UtcDateTime;
         var venda = calculo.CriarVenda(vendedorId, req.ClienteId, agora, req.Observacao);
+        // Dinheiro só com caixa aberto: o valor entra na conferência do fechamento.
+        if (venda.Pagamentos.Any(p => p.Forma == FormaPagamento.Dinheiro))
+            venda.CaixaId = (await caixas.ExigirAbertoAsync(ct)).Id;
         db.Vendas.Add(venda);
 
         await estoque.MovimentarAsync(TipoMovimentacao.Saida,
@@ -71,7 +75,7 @@ public sealed class ServicoVendas(
         await db.SaveChangesAsync(ct); // gera o número sequencial da venda
 
         foreach (var p in venda.Pagamentos)
-            LancarPagamento(venda, p, agora, vendedorId, estorno: false);
+            LancarPagamento(venda, p, agora, vendedorId, estorno: false, venda.CaixaId);
         await db.SaveChangesAsync(ct);
 
         if (calculo.DescontoManual > 0 && calculo.Subtotal > 0
@@ -101,8 +105,11 @@ public sealed class ServicoVendas(
             venda.Itens.Select(i => new ItemMovimentacao(i.ProdutoId, i.Quantidade)),
             OrigemMovimentacao.CancelamentoVenda, venda.Id, venda.MotivoCancelamento, permitirNegativo: false, ct);
 
+        // A devolução em dinheiro sai do caixa aberto no momento do cancelamento.
+        var caixaEstorno = venda.Pagamentos.Any(p => p.Forma == FormaPagamento.Dinheiro)
+            ? (await caixas.ExigirAbertoAsync(ct)).Id : (Guid?)null;
         foreach (var p in venda.Pagamentos)
-            LancarPagamento(venda, p, agora, usuarioId, estorno: true);
+            LancarPagamento(venda, p, agora, usuarioId, estorno: true, caixaEstorno);
 
         // O token xmin da venda faz um segundo cancelamento simultâneo falhar com conflito.
         await db.SaveChangesAsync(ct);
@@ -165,15 +172,17 @@ public sealed class ServicoVendas(
     }
 
     /// <summary>Receita bruta por forma de pagamento e taxa de cartão como despesa. Estorno inverte os sentidos.</summary>
-    private void LancarPagamento(Venda venda, VendaPagamento p, DateTime data, Guid usuarioId, bool estorno)
+    private void LancarPagamento(Venda venda, VendaPagamento p, DateTime data, Guid usuarioId, bool estorno, Guid? caixaId)
     {
+        // Só o dinheiro pertence à gaveta; PIX/cartão não entram na conferência do caixa.
+        caixaId = p.Forma == FormaPagamento.Dinheiro ? caixaId : null;
         var origem = estorno ? OrigemLancamento.CancelamentoVenda : OrigemLancamento.Venda;
         var prefixo = estorno ? "Estorno da venda" : "Venda";
         db.LancamentosFinanceiros.Add(new LancamentoFinanceiro
         {
             Data = data, Tipo = estorno ? TipoLancamento.Saida : TipoLancamento.Entrada, Origem = origem, OrigemId = venda.Id,
             Descricao = $"{prefixo} nº {venda.Numero} — {p.Forma}", CategoriaFinanceiraId = CategoriasFinanceirasPadrao.Vendas,
-            Valor = p.Valor, FormaPagamento = p.Forma, CaixaId = venda.CaixaId, UsuarioId = usuarioId,
+            Valor = p.Valor, FormaPagamento = p.Forma, CaixaId = caixaId, UsuarioId = usuarioId,
         });
         if (p.ValorTaxa > 0)
             db.LancamentosFinanceiros.Add(new LancamentoFinanceiro
@@ -182,7 +191,7 @@ public sealed class ServicoVendas(
                 Origem = estorno ? OrigemLancamento.CancelamentoVenda : OrigemLancamento.TaxaCartao, OrigemId = venda.Id,
                 Descricao = $"{(estorno ? "Estorno da taxa" : "Taxa")} {p.Forma} {p.Parcelas}x — venda nº {venda.Numero}",
                 CategoriaFinanceiraId = CategoriasFinanceirasPadrao.TaxasCartao,
-                Valor = p.ValorTaxa, FormaPagamento = p.Forma, CaixaId = venda.CaixaId, UsuarioId = usuarioId,
+                Valor = p.ValorTaxa, FormaPagamento = p.Forma, CaixaId = caixaId, UsuarioId = usuarioId,
             });
     }
 

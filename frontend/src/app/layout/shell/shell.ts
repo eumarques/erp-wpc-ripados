@@ -38,6 +38,16 @@ export const MENU: SecaoMenu[] = [
     ],
   },
   {
+    titulo: 'Financeiro',
+    itens: [
+      { rotulo: 'Caixa', icone: 'savings', rota: '/caixa', permissao: Permissao.CaixaOperar, descricao: 'Abertura, sangria e fechamento' },
+      { rotulo: 'Contas a pagar', icone: 'call_made', rota: '/financeiro/contas-pagar', permissao: Permissao.FinanceiroVisualizar, descricao: 'Fornecedores e despesas' },
+      { rotulo: 'Contas a receber', icone: 'call_received', rota: '/financeiro/contas-receber', permissao: Permissao.FinanceiroVisualizar, descricao: 'Recebimentos pendentes' },
+      { rotulo: 'Fluxo de caixa', icone: 'account_balance_wallet', rota: '/financeiro/fluxo', permissao: Permissao.FinanceiroVisualizar, descricao: 'Entradas e saídas realizadas' },
+      { rotulo: 'Resultado', icone: 'monitoring', rota: '/financeiro/resultado', permissao: Permissao.FinanceiroVisualizar, descricao: 'Lucro bruto e líquido' },
+    ],
+  },
+  {
     titulo: 'Administração',
     itens: [
       { rotulo: 'Usuários', icone: 'manage_accounts', rota: '/usuarios', permissao: Permissao.UsuariosGerenciar, descricao: 'Acessos e permissões' },

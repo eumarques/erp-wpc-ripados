@@ -1,0 +1,73 @@
+<section class="pagina">
+  <div class="pagina-cabecalho">
+    <div>
+      <h1>{{ pagar ? 'Contas a pagar' : 'Contas a receber' }}</h1>
+      <span class="subtitulo">{{ pagar ? 'Fornecedores, despesas fixas e parcelas de compras.' : 'Valores a receber de clientes e outras receitas.' }}</span>
+    </div>
+    @if (podeGerenciar) {
+      <div class="botoes"><button mat-flat-button type="button" (click)="nova()"><mat-icon>add</mat-icon> {{ pagar ? 'Nova conta a pagar' : 'Nova conta a receber' }}</button></div>
+    }
+  </div>
+
+  @if (totais(); as t) {
+    <div class="totais">
+      <div class="superficie total"><span>Em aberto</span><strong class="tabular">{{ t.emAberto | currency }}</strong></div>
+      <div class="superficie total" [class.atencao]="t.vencido > 0"><span>Vencido</span><strong class="tabular">{{ t.vencido | currency }}</strong></div>
+      <div class="superficie total"><span>Vence hoje</span><strong class="tabular">{{ t.venceHoje | currency }}</strong></div>
+      <div class="superficie total"><span>Próximos 7 dias</span><strong class="tabular">{{ t.aVencer7Dias | currency }}</strong></div>
+    </div>
+  }
+
+  <div class="filtros">
+    <mat-form-field class="busca" subscriptSizing="dynamic"><mat-label>Buscar</mat-label><mat-icon matPrefix>search</mat-icon>
+      <input matInput [(ngModel)]="busca" (ngModelChange)="buscar()" [placeholder]="pagar ? 'Descrição ou fornecedor' : 'Descrição ou cliente'" /></mat-form-field>
+    <mat-form-field subscriptSizing="dynamic"><mat-label>Situação</mat-label>
+      <mat-select [(ngModel)]="status" (selectionChange)="recarregar(true)">
+        <mat-option value="Aberta">Em aberto</mat-option><mat-option value="Quitada">{{ pagar ? 'Pagas' : 'Recebidas' }}</mat-option>
+        <mat-option value="Cancelada">Canceladas</mat-option><mat-option [value]="null">Todas</mat-option>
+      </mat-select></mat-form-field>
+    <mat-checkbox [(ngModel)]="somenteVencidas" (change)="recarregar(true)">Somente vencidas</mat-checkbox>
+  </div>
+
+  <div class="tabela-container">
+    @if (carregando()) { <mat-progress-bar mode="indeterminate" /> }
+    <table mat-table [dataSource]="itens()">
+      <ng-container matColumnDef="vencimento"><th mat-header-cell *matHeaderCellDef>Vencimento</th>
+        <td mat-cell *matCellDef="let c" class="nowrap">{{ c.vencimento | date: 'dd/MM/yyyy' }}
+          @if (c.vencida) { <span class="selo perigo">Vencida</span> }</td></ng-container>
+      <ng-container matColumnDef="descricao"><th mat-header-cell *matHeaderCellDef>Descrição</th>
+        <td mat-cell *matCellDef="let c">{{ c.descricao }}</td></ng-container>
+      <ng-container matColumnDef="pessoa"><th mat-header-cell *matHeaderCellDef>{{ pagar ? 'Fornecedor' : 'Cliente' }}</th>
+        <td mat-cell *matCellDef="let c">{{ c.pessoaNome ?? '—' }}</td></ng-container>
+      <ng-container matColumnDef="categoria"><th mat-header-cell *matHeaderCellDef>Categoria</th>
+        <td mat-cell *matCellDef="let c">{{ c.categoriaNome }}</td></ng-container>
+      <ng-container matColumnDef="valor"><th mat-header-cell *matHeaderCellDef class="numero">Valor</th>
+        <td mat-cell *matCellDef="let c" class="numero">{{ c.valor | currency }}
+          @if (c.valorPago !== null && c.valorPago !== c.valor) { <div class="texto-secundario pequeno">pago {{ c.valorPago | currency }}</div> }</td></ng-container>
+      <ng-container matColumnDef="status"><th mat-header-cell *matHeaderCellDef>Situação</th>
+        <td mat-cell *matCellDef="let c">
+          <span class="selo" [class.sucesso]="c.status === 'Quitada'" [class.alerta]="c.status === 'Aberta'">
+            {{ c.status === 'Aberta' ? 'Em aberto' : c.status === 'Quitada' ? (pagar ? 'Paga' : 'Recebida') : 'Cancelada' }}</span>
+          @if (c.quitadaEm) { <div class="texto-secundario pequeno">{{ c.quitadaEm | date: 'dd/MM/yyyy' }}</div> }</td></ng-container>
+      <ng-container matColumnDef="acoes"><th mat-header-cell *matHeaderCellDef><span class="cdk-visually-hidden">Ações</span></th>
+        <td mat-cell *matCellDef="let c" class="acoes">
+          @if (podeGerenciar && c.status === 'Aberta') {
+            <button mat-stroked-button type="button" class="quitar" (click)="quitar(c)">{{ pagar ? 'Pagar' : 'Receber' }}</button>
+          }
+          @if (podeGerenciar && c.status !== 'Cancelada') {
+            <button mat-icon-button type="button" [matMenuTriggerFor]="menu" aria-label="Mais ações"><mat-icon>more_vert</mat-icon></button>
+            <mat-menu #menu="matMenu" xPosition="before">
+              @if (c.status === 'Quitada') { <button mat-menu-item type="button" (click)="estornar(c)"><mat-icon>undo</mat-icon> Estornar</button> }
+              @if (c.status === 'Aberta') { <button mat-menu-item type="button" (click)="cancelar(c)"><mat-icon>block</mat-icon> Cancelar conta</button> }
+            </mat-menu>
+          }
+        </td></ng-container>
+      <tr mat-header-row *matHeaderRowDef="colunas"></tr>
+      <tr mat-row *matRowDef="let c; columns: colunas" [class.vencida]="c.vencida"></tr>
+      <tr class="mat-row" *matNoDataRow><td class="mat-cell estado-vazio" [attr.colspan]="colunas.length">
+        @if (carregando()) { Carregando… } @else { <mat-icon aria-hidden="true">event_available</mat-icon><p>Nenhuma conta encontrada.</p> }</td></tr>
+    </table>
+    <mat-paginator [length]="total()" [pageIndex]="pagina - 1" [pageSize]="tamanho" [pageSizeOptions]="[25, 50, 100]"
+                   (page)="paginar($event)" showFirstLastButtons />
+  </div>
+</section>

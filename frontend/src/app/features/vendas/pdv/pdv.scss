@@ -201,6 +201,20 @@
 
 .observacao { margin-top: 8px; }
 
+.aviso-caixa {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  background: var(--mat-sys-tertiary-container);
+  color: var(--mat-sys-on-tertiary-container);
+  a { color: inherit; font-weight: 600; }
+  mat-icon { font-size: 18px; width: 18px; height: 18px; }
+}
+
 .acoes {
   display: flex;
   justify-content: space-between;
