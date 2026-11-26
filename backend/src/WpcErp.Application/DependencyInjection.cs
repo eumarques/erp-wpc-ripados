@@ -19,6 +19,7 @@ public static class DependencyInjection
         services.AddScoped<Financeiro.ServicoCaixa>();
         services.AddScoped<Financeiro.ServicoContas>();
         services.AddScoped<Financeiro.ServicoLancamentos>();
+        services.AddScoped<Relatorios.ServicoRelatorios>();
         return services;
     }
 }

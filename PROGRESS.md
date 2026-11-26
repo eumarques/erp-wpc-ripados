@@ -10,8 +10,8 @@
 | 5 | Clientes e fornecedores | ✅ Concluída (2026-11-25) |
 | 6 | Compras | ✅ Concluída (2026-11-25) |
 | 7 | Financeiro | ✅ Concluída (2026-11-25) |
-| 8 | Dashboard e relatórios | ⏳ Próxima |
-| 9 | Testes, auditoria e produção | ⏳ Pendente |
+| 8 | Dashboard e relatórios | ✅ Concluída (2026-11-25) |
+| 9 | Testes, auditoria e produção | ⏳ Próxima |
 
 ## Como rodar (desenvolvimento)
 ```powershell
@@ -74,6 +74,11 @@ Nova migration: `dotnet ef migrations add <Nome> --project src/WpcErp.Infrastruc
 - **Resultado (DRE):** receita bruta, descontos, receita líquida, CMV, lucro bruto, taxas de cartão, despesas operacionais por categoria, outras receitas, lucro líquido e margens — vendas canceladas excluídas.
 - **Correção:** consultas filtravam depois da projeção para DTO (não traduzível pelo EF); filtros movidos para a entidade.
 - **Testes:** backend 90 (39 unitários + 51 integração); frontend 17.
+
+## Etapa 8 — entregue
+- **Backend:** painel por período (faturamento, vendas, ticket médio, lucro bruto, margem e comparação com o período anterior de mesma duração; série diária; formas de pagamento; top 10 produtos com lucro; vendas por vendedor; valor do estoque a custo; estoque mínimo; contas a pagar/receber em 7 dias e vencidas) e exportações CSV (vendas, produtos vendidos, posição de estoque) no padrão Excel pt-BR, com proteção contra injeção de fórmulas e auditoria de exportação.
+- **Frontend:** Painel (KPIs com variação + seta + texto, gráfico de linhas Chart.js com tooltip, legenda e alternativa em tabela, rankings em barras HTML com valores escritos) e Relatórios (download dos CSVs). Paleta de dados validada com o validador da skill dataviz (CVD, contraste, claridade) nos temas claro e escuro.
+- **Testes:** backend 92 (39 unitários + 53 integração); frontend 19.
 
 ## Pendências conhecidas
 - Vínculo da venda com caixa aberto e recebíveis do cartão por parcela: etapa 7.

@@ -44,6 +44,19 @@ html {
 html[data-tema='claro'] { color-scheme: light; }
 html[data-tema='escuro'] { color-scheme: dark; }
 
+// Cores de dados (gráficos), validadas com o validador da skill dataviz (CVD, contraste, claridade).
+// Valores fixos por tema (não light-dark()) porque o Chart.js precisa da cor já resolvida.
+html {
+  --serie-1: #087a4c;
+  --serie-2: #c47a2a;
+  --grafico-texto: #4a5450;
+  --grafico-grade: #e3e8e5;
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-tema='claro']) { --serie-1: #3aa374; --serie-2: #a85f25; --grafico-texto: #b9c4bf; --grafico-grade: #2c3531; }
+}
+html[data-tema='escuro'] { --serie-1: #3aa374; --serie-2: #a85f25; --grafico-texto: #b9c4bf; --grafico-grade: #2c3531; }
+
 html, body { height: 100%; }
 
 body {

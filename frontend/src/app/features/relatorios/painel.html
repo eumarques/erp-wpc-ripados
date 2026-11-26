@@ -1,0 +1,118 @@
+<section class="pagina">
+  <div class="pagina-cabecalho">
+    <div><h1>Painel</h1><span class="subtitulo">Desempenho de vendas comparado ao período anterior de mesma duração.</span></div>
+    <mat-button-toggle-group [value]="periodo" (change)="escolher($event.value)" aria-label="Período do painel">
+      <mat-button-toggle value="7">7 dias</mat-button-toggle>
+      <mat-button-toggle value="30">30 dias</mat-button-toggle>
+      <mat-button-toggle value="mes">Este mês</mat-button-toggle>
+      <mat-button-toggle value="anterior">Mês anterior</mat-button-toggle>
+    </mat-button-toggle-group>
+  </div>
+  @if (carregando()) { <mat-progress-bar mode="indeterminate" /> }
+
+  @if (d(); as d) {
+    <div class="kpis">
+      @for (k of [
+        { rotulo: 'Faturamento', atual: d.atual.faturamento, anterior: d.anterior.faturamento, moeda: true },
+        { rotulo: 'Lucro bruto', atual: d.atual.lucroBruto, anterior: d.anterior.lucroBruto, moeda: true },
+        { rotulo: 'Vendas', atual: d.atual.vendas, anterior: d.anterior.vendas, moeda: false },
+        { rotulo: 'Ticket médio', atual: d.atual.ticketMedio, anterior: d.anterior.ticketMedio, moeda: true }
+      ]; track k.rotulo) {
+        <article class="kpi superficie">
+          <span class="rotulo">{{ k.rotulo }}</span>
+          <strong class="valor tabular">{{ k.moeda ? (k.atual | currency) : (k.atual | number) }}</strong>
+          @if (delta(k.atual, k.anterior); as v) {
+            <span class="variacao" [class.alta]="v > 0" [class.baixa]="v < 0">
+              <mat-icon aria-hidden="true">{{ v > 0 ? 'trending_up' : v < 0 ? 'trending_down' : 'trending_flat' }}</mat-icon>
+              {{ v > 0 ? '+' : '' }}{{ v | number: '1.1-1' }}% <span class="texto-secundario">vs período anterior</span>
+            </span>
+          } @else if (delta(k.atual, k.anterior) === 0) {
+            <span class="variacao"><mat-icon aria-hidden="true">trending_flat</mat-icon> estável <span class="texto-secundario">vs período anterior</span></span>
+          } @else {
+            <span class="variacao texto-secundario">sem base no período anterior</span>
+          }
+        </article>
+      }
+    </div>
+    <p class="margem texto-secundario">Margem bruta no período: <strong>{{ d.atual.margemBruta | number: '1.1-1' }}%</strong>
+      (anterior {{ d.anterior.margemBruta | number: '1.1-1' }}%)</p>
+
+    <div class="superficie bloco">
+      <div class="bloco-cabecalho">
+        <h2>Faturamento × lucro bruto por dia</h2>
+        <button mat-button type="button" (click)="verTabela.set(!verTabela())">
+          <mat-icon>{{ verTabela() ? 'show_chart' : 'table_rows' }}</mat-icon> {{ verTabela() ? 'Ver gráfico' : 'Ver tabela' }}
+        </button>
+      </div>
+      @if (verTabela()) {
+        <div class="tabela-rolagem">
+          <table class="tabela-dados">
+            <thead><tr><th>Dia</th><th class="numero">Vendas</th><th class="numero">Faturamento</th><th class="numero">Lucro bruto</th></tr></thead>
+            <tbody>@for (p of d.serie; track p.dia) {
+              <tr><td>{{ p.dia | date: 'dd/MM/yyyy' }}</td><td class="numero">{{ p.vendas }}</td>
+                <td class="numero">{{ p.faturamento | currency }}</td><td class="numero">{{ p.lucroBruto | currency }}</td></tr>
+            }</tbody>
+          </table>
+        </div>
+      } @else {
+        <app-grafico-linhas [rotulos]="rotulos()" [series]="series()" [descricao]="descricaoGrafico()" />
+      }
+    </div>
+
+    <div class="grade">
+      <div class="superficie bloco">
+        <h2>Produtos mais vendidos</h2>
+        @for (i of d.topProdutos; track i.rotulo) {
+          <div class="barra-linha">
+            <div class="barra-rotulo"><span class="nome">{{ i.rotulo }}</span>
+              <span class="texto-secundario">{{ i.quantidade | number }} un · lucro {{ i.lucro | currency }}</span></div>
+            <div class="barra-trilho"><div class="barra" [style.width.%]="largura(i, d.topProdutos)"></div></div>
+            <span class="barra-valor tabular">{{ i.valor | currency }}</span>
+          </div>
+        } @empty { <p class="estado-vazio">Sem vendas no período.</p> }
+      </div>
+
+      <div class="coluna">
+        <div class="superficie bloco">
+          <h2>Formas de pagamento</h2>
+          @for (i of d.formasPagamento; track i.rotulo) {
+            <div class="barra-linha compacta">
+              <div class="barra-rotulo"><span class="nome">{{ i.rotulo }}</span><span class="texto-secundario">{{ i.quantidade }} pagamento(s)</span></div>
+              <div class="barra-trilho"><div class="barra" [style.width.%]="largura(i, d.formasPagamento)"></div></div>
+              <span class="barra-valor tabular">{{ i.valor | currency }}</span>
+            </div>
+          } @empty { <p class="estado-vazio">Sem vendas no período.</p> }
+        </div>
+        <div class="superficie bloco">
+          <h2>Vendas por vendedor</h2>
+          @for (i of d.vendedores; track i.rotulo) {
+            <div class="barra-linha compacta">
+              <div class="barra-rotulo"><span class="nome">{{ i.rotulo }}</span><span class="texto-secundario">{{ i.quantidade }} venda(s)</span></div>
+              <div class="barra-trilho"><div class="barra" [style.width.%]="largura(i, d.vendedores)"></div></div>
+              <span class="barra-valor tabular">{{ i.valor | currency }}</span>
+            </div>
+          } @empty { <p class="estado-vazio">Sem vendas no período.</p> }
+        </div>
+      </div>
+    </div>
+
+    <div class="resumos">
+      <a class="superficie resumo" routerLink="/produtos">
+        <span class="rotulo">Valor em estoque (a custo)</span><strong class="tabular">{{ d.valorEstoque | currency }}</strong>
+        <span class="texto-secundario">
+          @if (d.produtosAbaixoMinimo > 0) { <mat-icon aria-hidden="true" class="alerta">warning</mat-icon> }
+          {{ d.produtosAbaixoMinimo }} produto(s) no estoque mínimo</span>
+      </a>
+      <a class="superficie resumo" routerLink="/financeiro/contas-pagar">
+        <span class="rotulo">A pagar nos próximos 7 dias</span><strong class="tabular">{{ d.pagarProximos7Dias | currency }}</strong>
+        <span class="texto-secundario" [class.perigo]="d.contasVencidas > 0">
+          @if (d.contasVencidas > 0) { <mat-icon aria-hidden="true">error</mat-icon> }
+          {{ d.contasVencidas | currency }} vencido</span>
+      </a>
+      <a class="superficie resumo" routerLink="/financeiro/contas-receber">
+        <span class="rotulo">A receber nos próximos 7 dias</span><strong class="tabular">{{ d.receberProximos7Dias | currency }}</strong>
+        <span class="texto-secundario">contas em aberto</span>
+      </a>
+    </div>
+  }
+</section>

@@ -21,6 +21,13 @@ interface SecaoMenu { titulo: string; itens: ItemMenu[]; }
  */
 export const MENU: SecaoMenu[] = [
   {
+    titulo: 'Gestão',
+    itens: [
+      { rotulo: 'Painel', icone: 'insights', rota: '/painel', permissao: Permissao.RelatoriosVisualizar, descricao: 'Faturamento, lucro e rankings' },
+      { rotulo: 'Relatórios', icone: 'summarize', rota: '/relatorios', permissao: Permissao.RelatoriosVisualizar, descricao: 'Exportação em planilha' },
+    ],
+  },
+  {
     titulo: 'Operação',
     itens: [
       { rotulo: 'PDV', icone: 'point_of_sale', rota: '/pdv', permissao: Permissao.VendasRealizar, descricao: 'Registrar vendas no balcão' },

@@ -56,6 +56,16 @@ export const routes: Routes = [
         loadComponent: () => import('./features/compras/nova-compra').then(m => m.NovaCompra),
       },
       {
+        path: 'painel',
+        canActivate: [permissaoGuard(Permissao.RelatoriosVisualizar)],
+        loadComponent: () => import('./features/relatorios/painel').then(m => m.Painel),
+      },
+      {
+        path: 'relatorios',
+        canActivate: [permissaoGuard(Permissao.RelatoriosVisualizar)],
+        loadComponent: () => import('./features/relatorios/relatorios').then(m => m.Relatorios),
+      },
+      {
         path: 'caixa',
         canActivate: [permissaoGuard(Permissao.CaixaOperar)],
         loadComponent: () => import('./features/financeiro/caixa').then(m => m.CaixaPagina),
