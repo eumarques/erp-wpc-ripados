@@ -1,0 +1,73 @@
+@use '@angular/material' as mat;
+@use 'material-symbols/outlined.css';
+
+html {
+  color-scheme: light;
+  @include mat.theme((
+    color: (
+      primary: mat.$green-palette,
+      tertiary: mat.$orange-palette,
+    ),
+    typography: (
+      plain-family: (system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif),
+      brand-family: (system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif),
+    ),
+    density: 0,
+  ));
+}
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  background: var(--mat-sys-surface-container-low);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-medium);
+}
+
+// Material Symbols como ícones do mat-icon.
+.mat-icon { font-family: 'Material Symbols Outlined'; }
+
+// Utilitários de layout usados pelas páginas.
+.pagina {
+  padding: 24px;
+  max-width: 1280px;
+  margin: 0 auto;
+  box-sizing: border-box;
+  @media (max-width: 599px) { padding: 16px; }
+}
+
+.pagina-cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+
+  h1 { font: var(--mat-sys-headline-small); margin: 0; }
+}
+
+.tabela-container {
+  overflow-x: auto;
+  background: var(--mat-sys-surface);
+  border-radius: 12px;
+  table { width: 100%; }
+}
+
+.campo-largo { width: 100%; }
+
+.linha-campos {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  > * { flex: 1 1 220px; }
+}
+
+.texto-secundario { color: var(--mat-sys-on-surface-variant); }
+
+.erro-formulario {
+  color: var(--mat-sys-error);
+  font: var(--mat-sys-body-medium);
+  margin: 8px 0;
+}

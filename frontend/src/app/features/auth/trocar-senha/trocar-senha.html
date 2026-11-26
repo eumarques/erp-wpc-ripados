@@ -1,0 +1,47 @@
+<main class="cartao">
+  @if (obrigatoria()) {
+    <div class="marca">
+      <mat-icon aria-hidden="true">lock_reset</mat-icon>
+      <div>
+        <strong>Defina sua senha</strong>
+        <span>Sua senha atual é temporária</span>
+      </div>
+    </div>
+    <p>Por segurança, crie uma senha pessoal antes de continuar.</p>
+  } @else {
+    <h1>Alterar senha</h1>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="salvar()">
+    <mat-form-field>
+      <mat-label>Senha atual</mat-label>
+      <input matInput type="password" formControlName="senhaAtual" autocomplete="current-password" required />
+      <mat-error>Informe a senha atual.</mat-error>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Nova senha</mat-label>
+      <input matInput type="password" formControlName="novaSenha" autocomplete="new-password" required />
+      <mat-hint>Mínimo 10 caracteres, com maiúscula, minúscula e número.</mat-hint>
+      @if (form.controls.novaSenha.errors?.['senhaFraca']; as msg) {
+        <mat-error>{{ msg }}</mat-error>
+      } @else {
+        <mat-error>Informe a nova senha.</mat-error>
+      }
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Confirmar nova senha</mat-label>
+      <input matInput type="password" formControlName="confirmacao" autocomplete="new-password" required />
+    </mat-form-field>
+    @if (form.errors?.['diferentes'] && form.controls.confirmacao.touched) {
+      <p class="erro-formulario">As senhas não conferem.</p>
+    }
+    @if (erro()) { <p class="erro-formulario" role="alert">{{ erro() }}</p> }
+
+    <div class="acoes">
+      <button mat-flat-button type="submit" [disabled]="salvando()">Salvar nova senha</button>
+      @if (obrigatoria()) {
+        <button mat-button type="button" (click)="sair()">Sair</button>
+      }
+    </div>
+  </form>
+</main>

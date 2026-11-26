@@ -1,0 +1,51 @@
+<main class="cartao">
+  <div class="marca">
+    <mat-icon aria-hidden="true">phonelink_lock</mat-icon>
+    <div>
+      <strong>Verificação em duas etapas</strong>
+      <span>Obrigatória para administradores</span>
+    </div>
+  </div>
+
+  @if (carregando()) { <mat-progress-bar mode="indeterminate" /> }
+
+  @if (codigosRecuperacao(); as codigos) {
+    <h1>Guarde seus códigos de recuperação</h1>
+    <p>Use um destes códigos se perder o celular. Cada um funciona uma única vez e eles não serão exibidos novamente.</p>
+    <ol class="codigos">
+      @for (c of codigos; track c) { <li><code>{{ c }}</code></li> }
+    </ol>
+    <div class="acoes">
+      <button mat-stroked-button type="button" (click)="copiarCodigos()">
+        <mat-icon>content_copy</mat-icon> Copiar códigos
+      </button>
+      <button mat-flat-button type="button" (click)="continuar()">Já guardei, continuar</button>
+    </div>
+  } @else {
+    <ol class="passos">
+      <li>Instale um aplicativo autenticador gratuito no celular (Google Authenticator, Microsoft Authenticator, Aegis…).</li>
+      <li>Escaneie o QR code abaixo ou digite a chave manualmente.</li>
+      <li>Digite o código de 6 dígitos exibido no aplicativo.</li>
+    </ol>
+
+    @if (qrCode(); as qr) {
+      <img class="qr" [src]="qr" width="220" height="220" alt="QR code para o aplicativo autenticador" />
+    }
+    @if (chave(); as k) {
+      <p class="chave">Chave: <code>{{ k }}</code></p>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="ativar()">
+      <mat-form-field>
+        <mat-label>Código de 6 dígitos</mat-label>
+        <input matInput formControlName="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required />
+        <mat-error>Digite os 6 dígitos do aplicativo.</mat-error>
+      </mat-form-field>
+      @if (erro()) { <p class="erro-formulario" role="alert">{{ erro() }}</p> }
+      <div class="acoes">
+        <button mat-flat-button type="submit" [disabled]="carregando()">Ativar verificação</button>
+        <button mat-button type="button" (click)="sair()">Sair</button>
+      </div>
+    </form>
+  }
+</main>

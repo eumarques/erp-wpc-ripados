@@ -10,6 +10,18 @@ Status: **aprovada em 2026-11-25**
 - **Exclusão em cascata desativada** para entidades do domínio (testado).
 - Categorias financeiras padrão e configurações iniciais criadas via `HasData` na migration.
 - Migrations aplicadas automaticamente só em Development; em produção, aplicação explícita (etapa 9).
+- **Validação no backend com DataAnnotations** (nativo do ASP.NET Core) em vez de FluentValidation — sem dependência extra; regras de negócio ficam nos serviços.
+- **Angular 22** (standalone, signals, Vitest) + Angular Material 22; ícones `material-symbols` hospedados localmente (sem CDN externo); `qrcode` para o QR do 2FA.
+
+## 0.1 Autenticação (etapa 2)
+- Cookie `wpc.sessao` (HttpOnly, SameSite=Strict, Secure em produção), 10h deslizantes.
+- **CSRF:** todo GET em `/api/*` emite o cookie legível `XSRF-TOKEN`; o Angular devolve no cabeçalho `X-XSRF-TOKEN`; filtro global `ValidarAntiforgeryFiltro` valida POST/PUT/PATCH/DELETE. Após login, o frontend faz `GET /api/auth/eu` para renovar o token (ele é vinculado ao usuário).
+- **Política padrão (fallback)** exige login + `AcessoLiberadoRequirement`: bloqueia tudo enquanto houver senha temporária ou administrador sem sessão MFA (`amr=mfa`). Exceções: `/api/auth/*` e `/api/conta/*` (política `SomenteAutenticado`).
+- **Permissões:** uma policy por permissão (`[Authorize(Policy = Permissoes.X)]`). Administrador recebe todas via claims do perfil; vendedor recebe claims individuais.
+- Alterar usuário/permissões atualiza o *security stamp* → sessão revalidada em até 1 min.
+- Bloqueio: 5 senhas erradas → 15 min. Rate limit por IP: login 10/min, global 300/min (configurável em `LimiteRequisicoes`).
+- Primeiro admin criado por `AdminInicial__Usuario/Senha` (só se não existir admin), com troca de senha obrigatória.
+- Auditoria (`LogsAuditoria`): login/falha/bloqueio, logout, troca de senha, 2FA, criação/edição/redefinições de usuário.
 
 ## 1. Stack
 

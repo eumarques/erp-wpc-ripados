@@ -7,9 +7,7 @@ namespace WpcErp.IntegrationTests;
 /// <summary>PostgreSQL real em contêiner descartável, com todas as migrations aplicadas.</summary>
 public sealed class BancoFixture : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder()
-        .WithImage("postgres:17-alpine")
-        .Build();
+    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:17-alpine").Build();
 
     public string ConnectionString => _container.GetConnectionString();
 

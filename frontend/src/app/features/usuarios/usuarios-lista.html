@@ -1,0 +1,84 @@
+<section class="pagina">
+  <div class="pagina-cabecalho">
+    <h1>Usuários</h1>
+    <button mat-flat-button type="button" (click)="novo()"><mat-icon>person_add</mat-icon> Novo usuário</button>
+  </div>
+
+  <mat-form-field class="busca" subscriptSizing="dynamic">
+    <mat-label>Buscar</mat-label>
+    <mat-icon matPrefix>search</mat-icon>
+    <input matInput #busca (input)="filtrar(busca.value)" placeholder="Nome, usuário, e-mail ou perfil" />
+  </mat-form-field>
+
+  <div class="tabela-container">
+    @if (carregando()) { <mat-progress-bar mode="indeterminate" /> }
+    <table mat-table [dataSource]="dados" matSort matSortActive="nomeCompleto" matSortDirection="asc">
+      <ng-container matColumnDef="nomeCompleto">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Nome</th>
+        <td mat-cell *matCellDef="let u">
+          {{ u.nomeCompleto }}
+          @if (u.email) { <div class="texto-secundario pequeno">{{ u.email }}</div> }
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="usuario">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Usuário</th>
+        <td mat-cell *matCellDef="let u">{{ u.usuario }}</td>
+      </ng-container>
+      <ng-container matColumnDef="perfil">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Perfil</th>
+        <td mat-cell *matCellDef="let u">{{ u.perfil }}</td>
+      </ng-container>
+      <ng-container matColumnDef="situacao">
+        <th mat-header-cell *matHeaderCellDef>Situação</th>
+        <td mat-cell *matCellDef="let u">
+          @if (!u.ativo) {
+            <span class="selo inativo">Inativo</span>
+          } @else if (bloqueado(u)) {
+            <span class="selo bloqueado" [matTooltip]="'Bloqueado até ' + (u.bloqueadoAte | date: 'dd/MM/yyyy HH:mm')">Bloqueado</span>
+          } @else {
+            <span class="selo ativo">Ativo</span>
+          }
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="doisFatoresAtivo">
+        <th mat-header-cell *matHeaderCellDef>2 etapas</th>
+        <td mat-cell *matCellDef="let u">
+          <mat-icon [class.ok]="u.doisFatoresAtivo" [attr.aria-label]="u.doisFatoresAtivo ? 'Ativa' : 'Inativa'">
+            {{ u.doisFatoresAtivo ? 'verified_user' : 'remove_moderator' }}
+          </mat-icon>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="ultimoAcessoEm">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Último acesso</th>
+        <td mat-cell *matCellDef="let u">{{ u.ultimoAcessoEm ? (u.ultimoAcessoEm | date: 'dd/MM/yyyy HH:mm') : '—' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="acoes">
+        <th mat-header-cell *matHeaderCellDef><span class="cdk-visually-hidden">Ações</span></th>
+        <td mat-cell *matCellDef="let u" class="acoes">
+          <button mat-icon-button type="button" [matMenuTriggerFor]="menu" aria-label="Ações do usuário">
+            <mat-icon>more_vert</mat-icon>
+          </button>
+          <mat-menu #menu="matMenu" xPosition="before">
+            <button mat-menu-item type="button" (click)="editar(u)"><mat-icon>edit</mat-icon> Editar</button>
+            <button mat-menu-item type="button" (click)="redefinirSenha(u)"><mat-icon>lock_reset</mat-icon> Redefinir senha</button>
+            @if (u.doisFatoresAtivo) {
+              <button mat-menu-item type="button" (click)="redefinir2fa(u)"><mat-icon>phonelink_erase</mat-icon> Redefinir 2 etapas</button>
+            }
+            @if (bloqueado(u)) {
+              <button mat-menu-item type="button" (click)="desbloquear(u)"><mat-icon>lock_open</mat-icon> Desbloquear</button>
+            }
+          </mat-menu>
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="colunas"></tr>
+      <tr mat-row *matRowDef="let u; columns: colunas" [class.linha-inativa]="!u.ativo"></tr>
+      <tr class="mat-row" *matNoDataRow>
+        <td class="mat-cell vazio" [attr.colspan]="colunas.length">
+          {{ carregando() ? 'Carregando…' : 'Nenhum usuário encontrado.' }}
+        </td>
+      </tr>
+    </table>
+    <mat-paginator [pageSizeOptions]="[10, 25, 50]" [pageSize]="10" showFirstLastButtons />
+  </div>
+</section>

@@ -1,0 +1,21 @@
+form { padding-top: 8px; }
+
+.ativo { display: block; margin: 4px 0 8px; }
+
+h3 { font: var(--mat-sys-title-small); margin: 16px 0 8px; }
+
+.grupos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+fieldset {
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 12px;
+
+  legend { padding: 0 4px; font: var(--mat-sys-label-large); }
+  mat-checkbox { display: block; }
+}

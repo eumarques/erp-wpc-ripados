@@ -1,0 +1,10 @@
+@use '../auth-layout';
+
+// Dentro do sistema (não obrigatória) a tela vira um cartão comum na página.
+:host(:not(.obrigatoria)) {
+  min-height: auto;
+  background: none;
+  padding: 24px 16px;
+}
+
+mat-form-field + mat-form-field { margin-top: 4px; }

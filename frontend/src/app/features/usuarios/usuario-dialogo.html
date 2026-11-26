@@ -1,0 +1,68 @@
+<h2 mat-dialog-title>{{ edicao ? 'Editar usuário' : 'Novo usuário' }}</h2>
+<mat-dialog-content>
+  <form [formGroup]="form" id="form-usuario" (ngSubmit)="salvar()">
+    <div class="linha-campos">
+      <mat-form-field>
+        <mat-label>Nome completo</mat-label>
+        <input matInput formControlName="nomeCompleto" required />
+        <mat-error>Informe o nome.</mat-error>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Usuário (login)</mat-label>
+        <input matInput formControlName="usuario" autocapitalize="none" autocomplete="off" required />
+        <mat-error>Use apenas letras, números e . _ - &#64;</mat-error>
+      </mat-form-field>
+    </div>
+    <div class="linha-campos">
+      <mat-form-field>
+        <mat-label>E-mail (opcional)</mat-label>
+        <input matInput type="email" formControlName="email" autocomplete="off" />
+        <mat-error>E-mail inválido.</mat-error>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Perfil</mat-label>
+        <mat-select formControlName="perfil">
+          <mat-option value="Vendedor">Vendedor</mat-option>
+          <mat-option value="Administrador">Administrador</mat-option>
+        </mat-select>
+      </mat-form-field>
+    </div>
+
+    @if (!edicao) {
+      <mat-form-field class="campo-largo">
+        <mat-label>Senha temporária</mat-label>
+        <input matInput type="password" formControlName="senhaTemporaria" autocomplete="new-password" required />
+        <mat-hint>O usuário criará a própria senha no primeiro acesso.</mat-hint>
+        @if (form.controls.senhaTemporaria.errors?.['senhaFraca']; as msg) {
+          <mat-error>{{ msg }}</mat-error>
+        } @else {
+          <mat-error>Informe a senha temporária.</mat-error>
+        }
+      </mat-form-field>
+    } @else {
+      <mat-slide-toggle formControlName="ativo" class="ativo">Usuário ativo</mat-slide-toggle>
+    }
+
+    <h3>Permissões</h3>
+    @if (ehAdmin()) {
+      <p class="texto-secundario">Administradores têm acesso a todos os módulos e precisam usar verificação em duas etapas.</p>
+    }
+    <div class="grupos">
+      @for (g of grupos; track g.modulo) {
+        <fieldset>
+          <legend>{{ g.modulo }}</legend>
+          @for (p of g.permissoes; track p.valor) {
+            <mat-checkbox [checked]="marcada(p.valor)" [disabled]="ehAdmin()" (change)="alternar(p.valor, $event.checked)">
+              {{ p.rotulo }}
+            </mat-checkbox>
+          }
+        </fieldset>
+      }
+    </div>
+    @if (erro()) { <p class="erro-formulario" role="alert">{{ erro() }}</p> }
+  </form>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button type="button" mat-dialog-close>Cancelar</button>
+  <button mat-flat-button type="submit" form="form-usuario" [disabled]="salvando()">Salvar</button>
+</mat-dialog-actions>

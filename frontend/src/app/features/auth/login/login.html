@@ -1,0 +1,58 @@
+<main class="cartao">
+  <div class="marca">
+    <mat-icon aria-hidden="true">view_week</mat-icon>
+    <div>
+      <strong>WPC Ripados</strong>
+      <span>Sistema de gestão</span>
+    </div>
+  </div>
+
+  @if (carregando()) { <mat-progress-bar mode="indeterminate" /> }
+
+  @if (etapa() === 'senha') {
+    <h1>Entrar</h1>
+    <form [formGroup]="formSenha" (ngSubmit)="entrar()">
+      <mat-form-field>
+        <mat-label>Usuário</mat-label>
+        <input matInput formControlName="usuario" autocomplete="username" autocapitalize="none" required />
+        <mat-error>Informe o usuário.</mat-error>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Senha</mat-label>
+        <input matInput type="password" formControlName="senha" autocomplete="current-password" required />
+        <mat-error>Informe a senha.</mat-error>
+      </mat-form-field>
+      @if (erro()) { <p class="erro-formulario" role="alert">{{ erro() }}</p> }
+      <div class="acoes">
+        <button mat-flat-button type="submit" [disabled]="carregando()">Entrar</button>
+      </div>
+    </form>
+  } @else {
+    <h1>{{ etapa() === '2fa' ? 'Verificação em duas etapas' : 'Código de recuperação' }}</h1>
+    <p>
+      @if (etapa() === '2fa') {
+        Digite o código de 6 dígitos do seu aplicativo autenticador.
+      } @else {
+        Digite um dos códigos de recuperação salvos ao ativar a verificação. Cada código só pode ser usado uma vez.
+      }
+    </p>
+    <form [formGroup]="formCodigo" (ngSubmit)="confirmarCodigo()">
+      <mat-form-field>
+        <mat-label>Código</mat-label>
+        <input matInput formControlName="codigo" autocomplete="one-time-code"
+               [attr.inputmode]="etapa() === '2fa' ? 'numeric' : null" required />
+        <mat-error>Informe o código.</mat-error>
+      </mat-form-field>
+      @if (erro()) { <p class="erro-formulario" role="alert">{{ erro() }}</p> }
+      <div class="acoes">
+        <button mat-flat-button type="submit" [disabled]="carregando()">Confirmar</button>
+        @if (etapa() === '2fa') {
+          <button mat-button type="button" (click)="alterarEtapa('recuperacao')">Usar código de recuperação</button>
+        } @else {
+          <button mat-button type="button" (click)="alterarEtapa('2fa')">Usar aplicativo autenticador</button>
+        }
+        <button mat-button type="button" (click)="alterarEtapa('senha')">Voltar</button>
+      </div>
+    </form>
+  }
+</main>

@@ -1,0 +1,52 @@
+<mat-sidenav-container class="container">
+  <mat-sidenav #nav [mode]="celular() ? 'over' : 'side'" [opened]="!celular()" class="lateral">
+    <div class="marca">
+      <mat-icon aria-hidden="true">view_week</mat-icon>
+      <div>
+        <strong>WPC Ripados</strong>
+        <span>Gestão</span>
+      </div>
+    </div>
+    <mat-nav-list>
+      @for (item of menu(); track item.rota) {
+        <a mat-list-item [routerLink]="item.rota" routerLinkActive="ativo"
+           [routerLinkActiveOptions]="{ exact: item.rota === '/' }"
+           (click)="celular() && nav.close()">
+          <mat-icon matListItemIcon>{{ item.icone }}</mat-icon>
+          <span matListItemTitle>{{ item.rotulo }}</span>
+        </a>
+      }
+    </mat-nav-list>
+  </mat-sidenav>
+
+  <mat-sidenav-content>
+    <mat-toolbar class="topo">
+      @if (celular()) {
+        <button mat-icon-button type="button" (click)="nav.toggle()" aria-label="Abrir menu">
+          <mat-icon>menu</mat-icon>
+        </button>
+      }
+      <span class="espaco"></span>
+      <button mat-button type="button" class="usuario" [matMenuTriggerFor]="menuUsuario">
+        <span class="avatar" aria-hidden="true">{{ iniciais() }}</span>
+        <span class="nome">{{ sessao.sessao()?.nome }}</span>
+        <mat-icon iconPositionEnd>expand_more</mat-icon>
+      </button>
+      <mat-menu #menuUsuario="matMenu" xPosition="before">
+        <div class="menu-cabecalho">
+          <strong>{{ sessao.sessao()?.nome }}</strong>
+          <span>{{ sessao.sessao()?.usuario }} · {{ sessao.sessao()?.perfil }}</span>
+        </div>
+        <mat-divider />
+        <a mat-menu-item routerLink="/conta/senha">
+          <mat-icon>key</mat-icon> Alterar senha
+        </a>
+        <button mat-menu-item type="button" (click)="sair()">
+          <mat-icon>logout</mat-icon> Sair
+        </button>
+      </mat-menu>
+    </mat-toolbar>
+
+    <router-outlet />
+  </mat-sidenav-content>
+</mat-sidenav-container>

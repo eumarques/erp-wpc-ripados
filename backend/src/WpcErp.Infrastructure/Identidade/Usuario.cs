@@ -8,5 +8,8 @@ public sealed class Usuario : IdentityUser<Guid>
 
     public required string NomeCompleto { get; set; }
     public bool Ativo { get; set; } = true;
+    /// <summary>Senha temporária (criada/redefinida pelo admin): deve ser trocada no próximo acesso.</summary>
+    public bool DeveTrocarSenha { get; set; }
     public DateTime CriadoEm { get; set; }
+    public DateTime? UltimoAcessoEm { get; set; }
 }
