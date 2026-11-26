@@ -51,6 +51,8 @@ public static class Permissoes
     public const string VendasDescontoAcimaLimite = "Vendas.DescontoAcimaLimite";
     public const string ClientesVisualizar = "Clientes.Visualizar";
     public const string ClientesGerenciar = "Clientes.Gerenciar";
+    /// <summary>LGPD: anonimizar dados pessoais (irreversível).</summary>
+    public const string ClientesAnonimizar = "Clientes.Anonimizar";
     public const string FornecedoresGerenciar = "Fornecedores.Gerenciar";
     public const string ComprasGerenciar = "Compras.Gerenciar";
     public const string ComprasCancelar = "Compras.Cancelar";
@@ -66,7 +68,7 @@ public static class Permissoes
     [
         ProdutosVisualizar, ProdutosGerenciar, EstoqueVisualizar, EstoqueAjustar, EstoquePermitirNegativo,
         VendasRealizar, VendasVisualizar, VendasCancelar, VendasDescontoAcimaLimite,
-        ClientesVisualizar, ClientesGerenciar, FornecedoresGerenciar, ComprasGerenciar, ComprasCancelar,
+        ClientesVisualizar, ClientesGerenciar, ClientesAnonimizar, FornecedoresGerenciar, ComprasGerenciar, ComprasCancelar,
         CaixaOperar, FinanceiroVisualizar, FinanceiroGerenciar, RelatoriosVisualizar,
         UsuariosGerenciar, ConfiguracoesGerenciar, AuditoriaVisualizar,
     ];

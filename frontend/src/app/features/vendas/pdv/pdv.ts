@@ -23,6 +23,8 @@ import {
   FormaPagamento, ICONE_FORMA, ParametrosVenda, ROTULO_FORMA, Simulacao, VendaRequest, VendasService,
 } from '../vendas.service';
 import { VendaConcluidaDialogo } from './venda-concluida-dialogo';
+import { CadastrosService, ClienteResumo } from '../../cadastros/cadastros.service';
+import { ClienteDialogo } from '../../cadastros/cliente-dialogo';
 
 interface LinhaCarrinho { produto: Produto; quantidade: number; }
 interface LinhaPagamento { id: number; forma: FormaPagamento; valor: number; parcelas: number; automatico: boolean; }
@@ -47,6 +49,7 @@ export class Pdv implements OnInit {
   private readonly dialogo = inject(MatDialog);
   private readonly snack = inject(MatSnackBar);
   private readonly sessao = inject(SessaoService);
+  private readonly cadastros = inject(CadastrosService);
 
   protected readonly rotuloForma = ROTULO_FORMA;
   protected readonly iconeForma = ICONE_FORMA;
@@ -62,6 +65,14 @@ export class Pdv implements OnInit {
   protected readonly simulando = signal(false);
   protected readonly finalizando = signal(false);
   protected readonly sugestoes = signal<Produto[]>([]);
+
+  // ---------- Cliente (opcional) ----------
+  protected readonly podeConsultarClientes = this.sessao.pode(Permissao.ClientesVisualizar);
+  protected readonly podeCadastrarCliente = this.sessao.pode(Permissao.ClientesGerenciar);
+  protected readonly cliente = signal<{ id: string; nome: string; documento: string | null } | null>(null);
+  protected readonly sugestoesClientes = signal<ClienteResumo[]>([]);
+  protected buscaCliente = '';
+  private readonly buscaCliente$ = new Subject<string>();
 
   protected busca = '';
   protected descontoValor = 0;
@@ -99,6 +110,13 @@ export class Pdv implements OnInit {
         : this.produtosServico.listar({ busca: texto.trim(), ativo: true, tamanho: 8 }).pipe(catchError(() => of(null)))),
       takeUntilDestroyed(),
     ).subscribe(r => this.sugestoes.set(r?.itens ?? []));
+
+    this.buscaCliente$.pipe(
+      debounceTime(250),
+      switchMap(t => t.trim().length < 2 ? of(null)
+        : this.cadastros.clientes({ busca: t.trim(), ativo: true, tamanho: 6 }).pipe(catchError(() => of(null)))),
+      takeUntilDestroyed(),
+    ).subscribe(r => this.sugestoesClientes.set(r?.itens ?? []));
 
     this.mudancas$.pipe(
       tap(() => this.simulando.set(true)),
@@ -178,6 +196,21 @@ export class Pdv implements OnInit {
     return this.simulacao()?.itens.find(i => i.produtoId === produtoId);
   }
 
+  protected digitouCliente(t: string): void { this.buscaCliente$.next(t); }
+
+  protected selecionarCliente(e: MatAutocompleteSelectedEvent): void {
+    const c = e.option.value as ClienteResumo;
+    this.cliente.set({ id: c.id, nome: c.nome, documento: c.documentoMascarado });
+    this.buscaCliente = '';
+    this.sugestoesClientes.set([]);
+  }
+
+  protected novoCliente(): void {
+    this.dialogo.open(ClienteDialogo, { data: null, width: '720px', maxWidth: '95vw' }).afterClosed().subscribe(c => {
+      if (c) this.cliente.set({ id: c.id, nome: c.nome, documento: c.documento });
+    });
+  }
+
   // ---------- Desconto ----------
 
   protected descontoEmReais(): number {
@@ -253,6 +286,8 @@ export class Pdv implements OnInit {
     this.descontoValor = 0;
     this.observacao = '';
     this.justificativaNegativo = '';
+    this.cliente.set(null);
+    this.buscaCliente = '';
     this.focarBusca();
   }
 
@@ -263,6 +298,7 @@ export class Pdv implements OnInit {
       pagamentos: this.pagamentos().map(p => ({
         forma: p.forma, valor: arredondar(Number(p.valor) || 0), parcelas: p.forma === 'Credito' ? p.parcelas : 1,
       })).filter(p => p.valor > 0),
+      clienteId: this.cliente()?.id ?? null,
       observacao: this.observacao.trim() || null,
       justificativaEstoqueNegativo: this.justificativaNegativo.trim() || null,
     };

@@ -14,6 +14,7 @@ public interface IAppDbContext
     DbSet<Categoria> Categorias { get; }
     DbSet<Produto> Produtos { get; }
     DbSet<Cliente> Clientes { get; }
+    DbSet<Fornecedor> Fornecedores { get; }
     DbSet<MovimentacaoEstoque> MovimentacoesEstoque { get; }
     DbSet<Venda> Vendas { get; }
     DbSet<LancamentoFinanceiro> LancamentosFinanceiros { get; }

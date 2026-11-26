@@ -51,5 +51,5 @@ public sealed record VendaDetalheDto(
     string? MotivoCancelamento, IReadOnlyList<VendaItemDto> Itens, IReadOnlyList<PagamentoDto> Pagamentos);
 
 public sealed record FiltroVendas(
-    long? Numero = null, StatusVenda? Status = null, FormaPagamento? Forma = null, Guid? VendedorId = null,
+    long? Numero = null, StatusVenda? Status = null, FormaPagamento? Forma = null, Guid? VendedorId = null, Guid? ClienteId = null,
     DateOnly? De = null, DateOnly? Ate = null, int Pagina = 1, int Tamanho = 25);

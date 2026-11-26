@@ -1,6 +1,15 @@
 <section class="pagina">
   <div class="pagina-cabecalho"><h1>Vendas</h1></div>
 
+  @if (clienteId()) {
+    <mat-chip-set class="filtro-cliente">
+      <mat-chip (removed)="removerFiltroCliente()">
+        Cliente: {{ cliente() ?? 'selecionado' }}
+        <button matChipRemove aria-label="Remover filtro de cliente"><mat-icon>cancel</mat-icon></button>
+      </mat-chip>
+    </mat-chip-set>
+  }
+
   <div class="filtros">
     <mat-form-field subscriptSizing="dynamic">
       <mat-label>Nº da venda</mat-label>

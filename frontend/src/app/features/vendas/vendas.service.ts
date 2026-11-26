@@ -60,7 +60,7 @@ export interface VendaDetalhe {
 }
 
 export interface FiltroVendas {
-  numero?: number | null; status?: StatusVenda | null; forma?: FormaPagamento | null;
+  numero?: number | null; status?: StatusVenda | null; forma?: FormaPagamento | null; clienteId?: string | null;
   de?: string | null; ate?: string | null; pagina?: number; tamanho?: number;
 }
 

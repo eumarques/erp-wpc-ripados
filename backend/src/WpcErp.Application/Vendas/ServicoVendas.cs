@@ -120,6 +120,7 @@ public sealed class ServicoVendas(
         if (f.Status is { } status) q = q.Where(v => v.Status == status);
         if (f.Forma is { } forma) q = q.Where(v => v.Pagamentos.Any(p => p.Forma == forma));
         if (f.VendedorId is { } vendedor) q = q.Where(v => v.VendedorId == vendedor);
+        if (f.ClienteId is { } cliente) q = q.Where(v => v.ClienteId == cliente);
         if (f.De is { } de) { var ini = FusoHorario.InicioDoDiaUtc(de); q = q.Where(v => v.Data >= ini); }
         if (f.Ate is { } ate) { var fim = FusoHorario.FimDoDiaUtc(ate); q = q.Where(v => v.Data < fim); }
 

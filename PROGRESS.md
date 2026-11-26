@@ -7,8 +7,8 @@
 | 2 | Autenticação e segurança | ✅ Concluída (2026-11-25) |
 | 3 | Produtos e estoque | ✅ Concluída (2026-11-25) |
 | 4 | Vendas e PDV | ✅ Concluída (2026-11-25) |
-| 5 | Clientes e fornecedores | ⏳ Próxima |
-| 6 | Compras | ⏳ Pendente |
+| 5 | Clientes e fornecedores | ✅ Concluída (2026-11-25) |
+| 6 | Compras | ⏳ Próxima |
 | 7 | Financeiro | ⏳ Pendente |
 | 8 | Dashboard e relatórios | ⏳ Pendente |
 | 9 | Testes, auditoria e produção | ⏳ Pendente |
@@ -56,8 +56,12 @@ Nova migration: `dotnet ef migrations add <Nome> --project src/WpcErp.Infrastruc
 ## Ajustes a pedido (2026-11-25)
 - 2FA de administrador desativado no ambiente de desenvolvimento (`appsettings.Development.json`). Em produção continua obrigatório. Senha do `admin` local redefinida a pedido (sem troca obrigatória).
 
+## Etapa 5 — entregue
+- **Backend:** clientes (PF/PJ, CPF/CNPJ com dígito verificador, telefone, e-mail, endereço com UF/CEP validados, consentimento LGPD) e fornecedores; busca por nome/documento/telefone; CPF mascarado em listagens e para quem só consulta; exportação dos dados do titular (JSON com compras) e anonimização irreversível com permissão própria `Clientes.Anonimizar`; auditoria sem dados pessoais; consulta de fornecedores liberada também para `Compras.Gerenciar`; filtro de vendas por cliente.
+- **Frontend:** telas de Clientes e Fornecedores (busca, situação, paginação, diálogos com endereço reutilizável, formatação de CPF/CNPJ/telefone), ações LGPD (exportar/anonimizar com confirmação), "Ver compras" do cliente, seleção e cadastro rápido de cliente no PDV.
+- **Testes:** backend 75 (32 unitários + 43 integração); frontend 15.
+
 ## Pendências conhecidas
-- Seleção de cliente no PDV: entra na etapa 5 (o backend já aceita `clienteId`).
 - Vínculo da venda com caixa aberto e recebíveis do cartão por parcela: etapa 7.
 - Dockerfiles da API/web, nginx/HTTPS, forwarded headers (IP real atrás do proxy) e backup: etapa 9.
 - Tela de consulta de auditoria: etapa 9.

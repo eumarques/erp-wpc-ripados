@@ -8,6 +8,8 @@ public static class Politicas
 {
     /// <summary>Apenas autenticado: usada nas telas de troca de senha e configuração de 2FA.</summary>
     public const string SomenteAutenticado = "SomenteAutenticado";
+    /// <summary>Consulta de fornecedores: quem gerencia fornecedores ou registra compras.</summary>
+    public const string FornecedoresConsultar = "Fornecedores.Consultar";
 }
 
 /// <summary>

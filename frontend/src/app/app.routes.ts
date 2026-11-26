@@ -46,6 +46,16 @@ export const routes: Routes = [
         loadComponent: () => import('./features/produtos/produtos-lista').then(m => m.ProdutosLista),
       },
       {
+        path: 'clientes',
+        canActivate: [permissaoGuard(Permissao.ClientesVisualizar)],
+        loadComponent: () => import('./features/cadastros/clientes-lista').then(m => m.ClientesLista),
+      },
+      {
+        path: 'fornecedores',
+        canActivate: [permissaoGuard(Permissao.FornecedoresGerenciar)],
+        loadComponent: () => import('./features/cadastros/fornecedores-lista').then(m => m.FornecedoresLista),
+      },
+      {
         path: 'estoque',
         canActivate: [permissaoGuard(Permissao.EstoqueVisualizar)],
         loadComponent: () => import('./features/estoque/movimentacoes').then(m => m.Movimentacoes),

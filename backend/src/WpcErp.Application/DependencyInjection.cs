@@ -13,6 +13,8 @@ public static class DependencyInjection
         services.AddScoped<ServicoCategorias>();
         services.AddScoped<Configuracoes.ServicoConfiguracoes>();
         services.AddScoped<Vendas.ServicoVendas>();
+        services.AddScoped<Cadastros.ServicoClientes>();
+        services.AddScoped<Cadastros.ServicoFornecedores>();
         return services;
     }
 }

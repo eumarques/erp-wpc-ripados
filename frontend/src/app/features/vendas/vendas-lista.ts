@@ -1,4 +1,6 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, input, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import { MatChipsModule } from '@angular/material/chips';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MAT_DATE_LOCALE, provideNativeDateAdapter } from '@angular/material/core';
@@ -24,7 +26,7 @@ import { VendaDetalheDialogo } from './venda-detalhe-dialogo';
   selector: 'app-vendas-lista',
   providers: [provideNativeDateAdapter(), { provide: MAT_DATE_LOCALE, useValue: 'pt-BR' }],
   imports: [
-    CurrencyPipe, DatePipe, FormsModule, MatButtonModule, MatDatepickerModule, MatFormFieldModule, MatIconModule,
+    CurrencyPipe, DatePipe, FormsModule, MatButtonModule, MatChipsModule, MatDatepickerModule, MatFormFieldModule, MatIconModule,
     MatInputModule, MatPaginatorModule, MatProgressBarModule, MatSelectModule, MatTableModule,
   ],
   templateUrl: './vendas-lista.html',
@@ -34,6 +36,11 @@ export class VendasLista implements OnInit {
   private readonly servico = inject(VendasService);
   private readonly dialogo = inject(MatDialog);
   private readonly snack = inject(MatSnackBar);
+
+  private readonly router = inject(Router);
+  /** Vindo de Clientes → "Ver compras" (query params). */
+  readonly clienteId = input<string>();
+  readonly cliente = input<string>();
 
   protected readonly colunas = ['numero', 'data', 'cliente', 'vendedor', 'itens', 'formas', 'total', 'status'];
   protected readonly formas = Object.entries(ROTULO_FORMA) as [FormaPagamento, string][];
@@ -67,6 +74,10 @@ export class VendasLista implements OnInit {
     this.recarregar();
   }
 
+  protected removerFiltroCliente(): void {
+    this.router.navigate(['/vendas']).then(() => this.recarregar(true));
+  }
+
   protected abrir(v: VendaResumo): void {
     this.dialogo.open(VendaDetalheDialogo, { data: v.id, width: '720px', maxWidth: '95vw', autoFocus: 'dialog' })
       .afterClosed().subscribe(alterou => { if (alterou) this.recarregar(); });
@@ -77,7 +88,7 @@ export class VendasLista implements OnInit {
     this.carregando.set(true);
     try {
       const r = await firstValueFrom(this.servico.listar({
-        numero: this.numero || null, status: this.status, forma: this.forma,
+        numero: this.numero || null, status: this.status, forma: this.forma, clienteId: this.clienteId() ?? null,
         de: dataIso(this.de), ate: dataIso(this.ate), pagina: this.pagina, tamanho: this.tamanho,
       }));
       this.itens.set(r.itens);

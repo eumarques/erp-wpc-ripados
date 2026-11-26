@@ -62,6 +62,33 @@
   <aside class="coluna-resumo">
     @if (simulando()) { <mat-progress-bar mode="indeterminate" class="progresso" /> }
 
+    @if (podeConsultarClientes) {
+      <div class="cliente">
+        @if (cliente(); as c) {
+          <div class="cliente-selecionado">
+            <mat-icon aria-hidden="true">person</mat-icon>
+            <div><strong>{{ c.nome }}</strong>@if (c.documento) { <span class="texto-secundario"> · {{ c.documento }}</span> }</div>
+            <button mat-icon-button type="button" (click)="cliente.set(null)" aria-label="Remover cliente"><mat-icon>close</mat-icon></button>
+          </div>
+        } @else {
+          <mat-form-field subscriptSizing="dynamic" class="campo-cliente">
+            <mat-label>Cliente (opcional)</mat-label>
+            <mat-icon matPrefix>person_search</mat-icon>
+            <input matInput [(ngModel)]="buscaCliente" (ngModelChange)="digitouCliente($event)" [matAutocomplete]="autoCliente"
+                   placeholder="Nome, CPF ou telefone" autocomplete="off" />
+            <mat-autocomplete #autoCliente="matAutocomplete" (optionSelected)="selecionarCliente($event)" [displayWith]="exibirProduto">
+              @for (c of sugestoesClientes(); track c.id) {
+                <mat-option [value]="c">{{ c.nome }} <span class="texto-secundario">{{ c.documentoMascarado ?? '' }}</span></mat-option>
+              }
+            </mat-autocomplete>
+          </mat-form-field>
+          @if (podeCadastrarCliente) {
+            <button mat-icon-button type="button" (click)="novoCliente()" aria-label="Cadastrar novo cliente"><mat-icon>person_add</mat-icon></button>
+          }
+        }
+      </div>
+    }
+
     <div class="linha"><span>Subtotal</span><span>{{ (simulacao()?.subtotal ?? subtotalLocal()) | currency }}</span></div>
 
     <div class="desconto">

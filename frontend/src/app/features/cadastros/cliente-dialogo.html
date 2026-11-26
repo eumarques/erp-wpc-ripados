@@ -1,0 +1,57 @@
+<h2 mat-dialog-title>{{ id ? 'Editar cliente' : 'Novo cliente' }}</h2>
+<mat-dialog-content>
+  @if (carregando()) { <mat-progress-bar mode="indeterminate" /> }
+  <form [formGroup]="form" id="form-cliente" (ngSubmit)="salvar()" novalidate>
+    <mat-button-toggle-group formControlName="tipoPessoa" class="tipo" aria-label="Tipo de pessoa">
+      <mat-button-toggle value="Fisica">Pessoa física</mat-button-toggle>
+      <mat-button-toggle value="Juridica">Pessoa jurídica</mat-button-toggle>
+    </mat-button-toggle-group>
+
+    <div class="linha-campos">
+      <mat-form-field>
+        <mat-label>{{ form.controls.tipoPessoa.value === 'Juridica' ? 'Razão social' : 'Nome completo' }}</mat-label>
+        <input matInput formControlName="nome" required autocomplete="off" />
+        <mat-error>Informe o nome.</mat-error>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ form.controls.tipoPessoa.value === 'Juridica' ? 'CNPJ' : 'CPF' }} (opcional)</mat-label>
+        <input matInput formControlName="documento" inputmode="numeric" maxlength="18" (blur)="formatarCampo('documento')" />
+        <mat-error>{{ form.controls.documento.errors?.['documento'] }}</mat-error>
+      </mat-form-field>
+    </div>
+    <div class="linha-campos">
+      <mat-form-field>
+        <mat-label>Telefone / WhatsApp</mat-label>
+        <input matInput formControlName="telefone" type="tel" inputmode="tel" maxlength="16" (blur)="formatarCampo('telefone')" />
+        <mat-error>DDD + número (10 ou 11 dígitos).</mat-error>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>E-mail</mat-label>
+        <input matInput formControlName="email" type="email" autocomplete="off" />
+        <mat-error>E-mail inválido.</mat-error>
+      </mat-form-field>
+    </div>
+
+    <mat-expansion-panel>
+      <mat-expansion-panel-header><mat-panel-title>Endereço (opcional)</mat-panel-title></mat-expansion-panel-header>
+      <app-endereco-campos [grupo]="endereco" />
+    </mat-expansion-panel>
+
+    <mat-form-field class="campo-largo">
+      <mat-label>Observações</mat-label>
+      <textarea matInput formControlName="observacoes" rows="2" maxlength="1000"></textarea>
+    </mat-form-field>
+
+    <mat-checkbox formControlName="consentimentoLgpd" class="lgpd">
+      Cliente autorizou o uso dos dados para contato comercial (LGPD)
+    </mat-checkbox>
+    <p class="ajuda texto-secundario">Sem autorização, os dados servem apenas para a venda e a nota/garantia.</p>
+    @if (id) { <mat-slide-toggle formControlName="ativo">Cliente ativo</mat-slide-toggle> }
+
+    @if (erro()) { <p class="erro-formulario" role="alert">{{ erro() }}</p> }
+  </form>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button type="button" mat-dialog-close>Cancelar</button>
+  <button mat-flat-button type="submit" form="form-cliente" [disabled]="salvando() || carregando()">Salvar</button>
+</mat-dialog-actions>

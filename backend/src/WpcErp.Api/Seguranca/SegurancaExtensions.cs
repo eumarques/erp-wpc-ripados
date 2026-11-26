@@ -67,6 +67,10 @@ public static class SegurancaExtensions
             o.DefaultPolicy = padrao;
             o.FallbackPolicy = padrao; // tudo exige login, salvo [AllowAnonymous]
             o.AddPolicy(Politicas.SomenteAutenticado, p => p.RequireAuthenticatedUser());
+            o.AddPolicy(Politicas.FornecedoresConsultar, p => p.RequireAuthenticatedUser()
+                .RequireAssertion(c => c.User.HasClaim(Permissoes.TipoClaim, Permissoes.FornecedoresGerenciar)
+                                       || c.User.HasClaim(Permissoes.TipoClaim, Permissoes.ComprasGerenciar))
+                .AddRequirements(new AcessoLiberadoRequirement()));
             foreach (var permissao in Permissoes.Todas)
                 o.AddPolicy(permissao, p => p.RequireAuthenticatedUser()
                     .RequireClaim(Permissoes.TipoClaim, permissao)

@@ -32,6 +32,8 @@ export const MENU: SecaoMenu[] = [
     itens: [
       { rotulo: 'Produtos', icone: 'inventory_2', rota: '/produtos', permissao: Permissao.ProdutosVisualizar, descricao: 'Preços, categorias e estoque mínimo' },
       { rotulo: 'Estoque', icone: 'swap_vert', rota: '/estoque', permissao: Permissao.EstoqueVisualizar, descricao: 'Entradas, saídas e ajustes' },
+      { rotulo: 'Clientes', icone: 'group', rota: '/clientes', permissao: Permissao.ClientesVisualizar, descricao: 'Cadastro, compras e dados LGPD' },
+      { rotulo: 'Fornecedores', icone: 'local_shipping', rota: '/fornecedores', permissao: Permissao.FornecedoresGerenciar, descricao: 'Contatos e condições de compra' },
     ],
   },
   {
