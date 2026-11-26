@@ -1,4 +1,5 @@
 using WpcErp.Domain.Comum;
+using WpcErp.Domain.Estoque;
 
 namespace WpcErp.Domain.Cadastros;
 
@@ -16,12 +17,55 @@ public sealed class Produto : Entidade
     public Categoria? Categoria { get; set; }
     public decimal CustoAquisicao { get; set; }
     public decimal PrecoVenda { get; set; }
-    /// <summary>Saldo atual em unidades. Alterado somente junto com uma MovimentacaoEstoque.</summary>
-    public int QuantidadeEstoque { get; set; }
+    /// <summary>Saldo atual em unidades. Alterado somente por <see cref="Movimentar"/>.</summary>
+    public int QuantidadeEstoque { get; private set; }
     public int EstoqueMinimo { get; set; }
     public bool Ativo { get; set; } = true;
     /// <summary>Token de concorrência (coluna de sistema xmin do PostgreSQL).</summary>
     public uint Versao { get; set; }
+
+    public bool AbaixoDoMinimo => QuantidadeEstoque <= EstoqueMinimo;
+
+    /// <summary>
+    /// Única forma de alterar o saldo: aplica a movimentação e devolve o registro de histórico.
+    /// O chamador deve ter bloqueado a linha do produto (SELECT ... FOR UPDATE) dentro de uma transação.
+    /// </summary>
+    public MovimentacaoEstoque Movimentar(
+        TipoMovimentacao tipo, int quantidade, OrigemMovimentacao origem, Guid? origemId,
+        string? justificativa, Guid usuarioId, DateTime data, bool permitirNegativo = false)
+    {
+        if (quantidade <= 0)
+            throw new RegraNegocioException("A quantidade deve ser maior que zero.");
+        if (origem == OrigemMovimentacao.AjusteManual && string.IsNullOrWhiteSpace(justificativa))
+            throw new RegraNegocioException("Ajustes manuais exigem justificativa.");
+
+        var anterior = QuantidadeEstoque;
+        var posterior = tipo == TipoMovimentacao.Entrada ? anterior + quantidade : anterior - quantidade;
+
+        if (posterior < 0)
+        {
+            if (!permitirNegativo)
+                throw new ConflitoException(
+                    $"Estoque insuficiente para \"{Nome}\" (SKU {Sku}): disponível {anterior}, solicitado {quantidade}.");
+            if (string.IsNullOrWhiteSpace(justificativa))
+                throw new RegraNegocioException("Deixar o estoque negativo exige justificativa.");
+        }
+
+        QuantidadeEstoque = posterior;
+        return new MovimentacaoEstoque
+        {
+            ProdutoId = Id,
+            Tipo = tipo,
+            Origem = origem,
+            OrigemId = origemId,
+            Quantidade = quantidade,
+            SaldoAnterior = anterior,
+            SaldoPosterior = posterior,
+            Justificativa = string.IsNullOrWhiteSpace(justificativa) ? null : justificativa.Trim(),
+            UsuarioId = usuarioId,
+            Data = data,
+        };
+    }
 }
 
 public enum TipoPessoa { Fisica = 1, Juridica = 2 }

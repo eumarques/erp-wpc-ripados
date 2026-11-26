@@ -1,0 +1,103 @@
+<section class="pagina">
+  <div class="pagina-cabecalho">
+    <h1>Movimentações de estoque</h1>
+  </div>
+
+  @if (produtoId()) {
+    <mat-chip-set class="filtro-produto">
+      <mat-chip (removed)="removerFiltroProduto()">
+        Produto: {{ produto() ?? 'selecionado' }}
+        <button matChipRemove aria-label="Remover filtro de produto"><mat-icon>cancel</mat-icon></button>
+      </mat-chip>
+    </mat-chip-set>
+  }
+
+  <div class="filtros">
+    @if (!produtoId()) {
+      <mat-form-field class="busca" subscriptSizing="dynamic">
+        <mat-label>Produto</mat-label>
+        <mat-icon matPrefix>search</mat-icon>
+        <input matInput [(ngModel)]="busca" (ngModelChange)="buscar()" placeholder="Nome ou SKU" />
+      </mat-form-field>
+    }
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>Tipo</mat-label>
+      <mat-select [(ngModel)]="tipo" (selectionChange)="filtrar()">
+        <mat-option [value]="null">Todos</mat-option>
+        <mat-option value="Entrada">Entrada</mat-option>
+        <mat-option value="Saida">Saída</mat-option>
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>Origem</mat-label>
+      <mat-select [(ngModel)]="origem" (selectionChange)="filtrar()">
+        <mat-option [value]="null">Todas</mat-option>
+        @for (o of origens; track o[0]) { <mat-option [value]="o[0]">{{ o[1] }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field subscriptSizing="dynamic" class="periodo">
+      <mat-label>Período</mat-label>
+      <mat-date-range-input [rangePicker]="periodo">
+        <input matStartDate [(ngModel)]="de" (dateChange)="filtrar()" placeholder="Início" />
+        <input matEndDate [(ngModel)]="ate" (dateChange)="filtrar()" placeholder="Fim" />
+      </mat-date-range-input>
+      <mat-datepicker-toggle matIconSuffix [for]="periodo" />
+      <mat-date-range-picker #periodo />
+    </mat-form-field>
+  </div>
+
+  <div class="tabela-container">
+    @if (carregando()) { <mat-progress-bar mode="indeterminate" /> }
+    <table mat-table [dataSource]="itens()">
+      <ng-container matColumnDef="data">
+        <th mat-header-cell *matHeaderCellDef>Data</th>
+        <td mat-cell *matCellDef="let m" class="nowrap">{{ m.data | date: 'dd/MM/yyyy HH:mm' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="produto">
+        <th mat-header-cell *matHeaderCellDef>Produto</th>
+        <td mat-cell *matCellDef="let m"><code>{{ m.sku }}</code> {{ m.produtoNome }}</td>
+      </ng-container>
+      <ng-container matColumnDef="tipo">
+        <th mat-header-cell *matHeaderCellDef>Tipo</th>
+        <td mat-cell *matCellDef="let m">
+          <span class="tipo" [class.entrada]="m.tipo === 'Entrada'" [class.saida]="m.tipo === 'Saida'">
+            {{ m.tipo === 'Entrada' ? 'Entrada' : 'Saída' }}
+          </span>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="origem">
+        <th mat-header-cell *matHeaderCellDef>Origem</th>
+        <td mat-cell *matCellDef="let m">{{ rotulo(m) }}</td>
+      </ng-container>
+      <ng-container matColumnDef="quantidade">
+        <th mat-header-cell *matHeaderCellDef class="numero">Qtd.</th>
+        <td mat-cell *matCellDef="let m" class="numero">{{ m.tipo === 'Entrada' ? '+' : '−' }}{{ m.quantidade | number }}</td>
+      </ng-container>
+      <ng-container matColumnDef="saldo">
+        <th mat-header-cell *matHeaderCellDef class="numero">Saldo</th>
+        <td mat-cell *matCellDef="let m" class="numero nowrap">
+          <span class="texto-secundario">{{ m.saldoAnterior | number }} →</span>
+          <strong [class.negativo]="m.saldoPosterior < 0">{{ m.saldoPosterior | number }}</strong>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="usuario">
+        <th mat-header-cell *matHeaderCellDef>Usuário</th>
+        <td mat-cell *matCellDef="let m">{{ m.usuarioNome ?? '—' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="justificativa">
+        <th mat-header-cell *matHeaderCellDef>Justificativa</th>
+        <td mat-cell *matCellDef="let m" class="justificativa" [matTooltip]="m.justificativa ?? ''">{{ m.justificativa ?? '—' }}</td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="colunas"></tr>
+      <tr mat-row *matRowDef="let m; columns: colunas"></tr>
+      <tr class="mat-row" *matNoDataRow>
+        <td class="mat-cell vazio" [attr.colspan]="colunas.length">
+          {{ carregando() ? 'Carregando…' : 'Nenhuma movimentação encontrada.' }}
+        </td>
+      </tr>
+    </table>
+    <mat-paginator [length]="total()" [pageIndex]="pagina - 1" [pageSize]="tamanho"
+                   [pageSizeOptions]="[25, 50, 100]" (page)="paginar($event)" showFirstLastButtons />
+  </div>
+</section>

@@ -1,0 +1,25 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using WpcErp.Domain.Cadastros;
+using WpcErp.Domain.Estoque;
+
+namespace WpcErp.Application.Comum;
+
+/// <summary>Acesso ao banco usado pelos casos de uso (implementado pelo AppDbContext).</summary>
+public interface IAppDbContext
+{
+    DbSet<Categoria> Categorias { get; }
+    DbSet<Produto> Produtos { get; }
+    DbSet<MovimentacaoEstoque> MovimentacoesEstoque { get; }
+
+    DatabaseFacade Database { get; }
+    Task<int> SaveChangesAsync(CancellationToken ct = default);
+
+    /// <summary>
+    /// Bloqueia as linhas dos produtos (SELECT ... FOR UPDATE, em ordem de Id para evitar deadlock)
+    /// e devolve-os com o saldo atualizado. Exige transação aberta.
+    /// </summary>
+    Task<IReadOnlyList<Produto>> BloquearProdutosAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct = default);
+
+    Task<IReadOnlyDictionary<Guid, string>> NomesUsuariosAsync(IEnumerable<Guid> ids, CancellationToken ct = default);
+}

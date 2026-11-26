@@ -21,6 +21,16 @@ export const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', loadComponent: () => import('./features/inicio/inicio').then(m => m.Inicio) },
       {
+        path: 'produtos',
+        canActivate: [permissaoGuard(Permissao.ProdutosVisualizar)],
+        loadComponent: () => import('./features/produtos/produtos-lista').then(m => m.ProdutosLista),
+      },
+      {
+        path: 'estoque',
+        canActivate: [permissaoGuard(Permissao.EstoqueVisualizar)],
+        loadComponent: () => import('./features/estoque/movimentacoes').then(m => m.Movimentacoes),
+      },
+      {
         path: 'usuarios',
         canActivate: [permissaoGuard(Permissao.UsuariosGerenciar)],
         loadComponent: () => import('./features/usuarios/usuarios-lista').then(m => m.UsuariosLista),

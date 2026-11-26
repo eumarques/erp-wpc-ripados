@@ -22,8 +22,8 @@ public sealed class BancoDeDadosTests(BancoFixture banco)
             Categoria = categoria,
             CustoAquisicao = 50.10m,
             PrecoVenda = 89.90m,
-            QuantidadeEstoque = 10,
         };
+        produto.Movimentar(TipoMovimentacao.Entrada, 10, OrigemMovimentacao.AjusteManual, null, "teste", Guid.Empty, DateTime.UtcNow);
         db.Produtos.Add(produto);
         await db.SaveChangesAsync();
         return produto;
@@ -90,10 +90,11 @@ public sealed class BancoDeDadosTests(BancoFixture banco)
         var pa = await a.Produtos.SingleAsync(p => p.Id == produto.Id);
         var pb = await b.Produtos.SingleAsync(p => p.Id == produto.Id);
 
-        pa.QuantidadeEstoque -= 8;
+        pa.Movimentar(TipoMovimentacao.Saida, 8, OrigemMovimentacao.Venda, null, null, Guid.Empty, DateTime.UtcNow);
         await a.SaveChangesAsync();
 
-        pb.QuantidadeEstoque -= 8; // usaria o saldo antigo
+        // Usaria o saldo antigo (10) e venderia 8 de novo.
+        pb.Movimentar(TipoMovimentacao.Saida, 8, OrigemMovimentacao.Venda, null, null, Guid.Empty, DateTime.UtcNow);
         await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => b.SaveChangesAsync());
     }
 

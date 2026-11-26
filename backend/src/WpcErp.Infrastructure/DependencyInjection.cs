@@ -20,6 +20,7 @@ public static class DependencyInjection
         services.AddSingleton(TimeProvider.System);
         // Sem retry automático: operações de estoque/financeiro usam transações explícitas.
         services.AddDbContext<AppDbContext>(o => o.UseNpgsql(conexao));
+        services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<AppDbContext>());
         services.AddScoped<IAuditoria, ServicoAuditoria>();
 
         services.AddIdentityCore<Usuario>(o =>

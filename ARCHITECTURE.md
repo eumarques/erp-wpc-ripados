@@ -13,6 +13,15 @@ Status: **aprovada em 2026-11-25**
 - **Validação no backend com DataAnnotations** (nativo do ASP.NET Core) em vez de FluentValidation — sem dependência extra; regras de negócio ficam nos serviços.
 - **Angular 22** (standalone, signals, Vitest) + Angular Material 22; ícones `material-symbols` hospedados localmente (sem CDN externo); `qrcode` para o QR do 2FA.
 
+## 0.2 Estoque (etapa 3)
+- **Saldo só muda por `Produto.Movimentar`** (setter privado): valida quantidade > 0, justificativa em ajuste manual, bloqueia negativo (ou exige justificativa quando autorizado) e devolve a `MovimentacaoEstoque` com saldo anterior/posterior.
+- **`ServicoEstoque.MovimentarAsync`** é o ponto único usado por ajustes e, nas próximas etapas, por vendas, cancelamentos e compras. Exige transação aberta; agrupa itens por produto e bloqueia as linhas com `SELECT ... FOR UPDATE` em ordem de Id (sem deadlock), recarregando entidades já rastreadas.
+- Edição cadastral não toca no saldo; conflito de `xmin` causado por movimentação concorrente é resolvido atualizando só o token.
+- Camada Application acessa o banco por `IAppDbContext` (DbSets + bloqueio), sem repositórios genéricos. Busca usa `LIKE` em `lower()` com curingas escapados.
+- Custo e margem só são retornados a quem tem `Produtos.Gerenciar`. Estoque inicial no cadastro exige `Estoque.Ajustar`.
+- Exceções de domínio → ProblemDetails (`TratadorExcecoes`): 400 regra, 404 não encontrado, 409 conflito/duplicidade/concorrência.
+- Enums trafegam como texto no JSON.
+
 ## 0.1 Autenticação (etapa 2)
 - Cookie `wpc.sessao` (HttpOnly, SameSite=Strict, Secure em produção), 10h deslizantes.
 - **CSRF:** todo GET em `/api/*` emite o cookie legível `XSRF-TOKEN`; o Angular devolve no cabeçalho `X-XSRF-TOKEN`; filtro global `ValidarAntiforgeryFiltro` valida POST/PUT/PATCH/DELETE. Após login, o frontend faz `GET /api/auth/eu` para renovar o token (ele é vinculado ao usuário).

@@ -1,0 +1,71 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+import { Pagina, parametros } from '../../core/http/pagina';
+
+export interface Categoria { id: string; nome: string; ativo: boolean; quantidadeProdutos: number; }
+
+export interface Produto {
+  id: string; sku: string; nome: string; categoriaId: string; categoriaNome: string;
+  custoAquisicao: number | null; precoVenda: number; margemPercentual: number | null;
+  quantidadeEstoque: number; estoqueMinimo: number; abaixoDoMinimo: boolean; ativo: boolean;
+}
+
+export interface SalvarProduto {
+  sku: string; nome: string; categoriaId: string; custoAquisicao: number; precoVenda: number;
+  estoqueMinimo: number; estoqueInicial?: number;
+}
+
+export type OrdenacaoProdutos = 'Nome' | 'Sku' | 'Categoria' | 'Preco' | 'Estoque';
+
+export interface FiltroProdutos {
+  busca?: string; categoriaId?: string | null; ativo?: boolean | null; somenteAbaixoMinimo?: boolean;
+  ordenar?: OrdenacaoProdutos; decrescente?: boolean; pagina?: number; tamanho?: number;
+}
+
+export type TipoMovimentacao = 'Entrada' | 'Saida';
+export type OrigemMovimentacao = 'Venda' | 'CancelamentoVenda' | 'Compra' | 'CancelamentoCompra' | 'AjusteManual';
+
+export const ROTULO_ORIGEM: Record<OrigemMovimentacao, string> = {
+  Venda: 'Venda', CancelamentoVenda: 'Cancelamento de venda', Compra: 'Compra',
+  CancelamentoCompra: 'Cancelamento de compra', AjusteManual: 'Ajuste manual',
+};
+
+export interface Movimentacao {
+  id: string; data: string; produtoId: string; sku: string; produtoNome: string; tipo: TipoMovimentacao;
+  origem: OrigemMovimentacao; origemId: string | null; quantidade: number; saldoAnterior: number;
+  saldoPosterior: number; justificativa: string | null; usuarioId: string; usuarioNome: string | null;
+}
+
+export interface FiltroMovimentacoes {
+  produtoId?: string | null; busca?: string; tipo?: TipoMovimentacao | null; origem?: OrigemMovimentacao | null;
+  de?: string | null; ate?: string | null; pagina?: number; tamanho?: number;
+}
+
+@Injectable({ providedIn: 'root' })
+export class ProdutosService {
+  private readonly http = inject(HttpClient);
+
+  listar(f: FiltroProdutos): Observable<Pagina<Produto>> {
+    return this.http.get<Pagina<Produto>>('/api/produtos', { params: parametros(f) });
+  }
+  obter(id: string): Observable<Produto> { return this.http.get<Produto>(`/api/produtos/${id}`); }
+  criar(p: SalvarProduto): Observable<Produto> { return this.http.post<Produto>('/api/produtos', p); }
+  atualizar(id: string, p: SalvarProduto): Observable<Produto> { return this.http.put<Produto>(`/api/produtos/${id}`, p); }
+  alterarSituacao(id: string, ativo: boolean): Observable<void> {
+    return this.http.post<void>(`/api/produtos/${id}/situacao`, { ativo });
+  }
+
+  categorias(): Observable<Categoria[]> { return this.http.get<Categoria[]>('/api/categorias'); }
+  criarCategoria(nome: string): Observable<Categoria> { return this.http.post<Categoria>('/api/categorias', { nome, ativo: true }); }
+  atualizarCategoria(id: string, nome: string, ativo: boolean): Observable<Categoria> {
+    return this.http.put<Categoria>(`/api/categorias/${id}`, { nome, ativo });
+  }
+
+  movimentacoes(f: FiltroMovimentacoes): Observable<Pagina<Movimentacao>> {
+    return this.http.get<Pagina<Movimentacao>>('/api/estoque/movimentacoes', { params: parametros(f) });
+  }
+  ajustar(produtoId: string, tipo: TipoMovimentacao, quantidade: number, justificativa: string): Observable<Movimentacao> {
+    return this.http.post<Movimentacao>('/api/estoque/ajustes', { produtoId, tipo, quantidade, justificativa });
+  }
+}

@@ -21,6 +21,8 @@ interface ItemMenu { rotulo: string; icone: string; rota: string; permissao?: st
  */
 const MENU: ItemMenu[] = [
   { rotulo: 'Início', icone: 'home', rota: '/' },
+  { rotulo: 'Produtos', icone: 'inventory_2', rota: '/produtos', permissao: Permissao.ProdutosVisualizar },
+  { rotulo: 'Estoque', icone: 'swap_vert', rota: '/estoque', permissao: Permissao.EstoqueVisualizar },
   { rotulo: 'Usuários', icone: 'manage_accounts', rota: '/usuarios', permissao: Permissao.UsuariosGerenciar },
 ];
 

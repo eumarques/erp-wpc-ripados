@@ -5,8 +5,8 @@
 | 0 | Proposta de arquitetura | ✅ Aprovada |
 | 1 | Arquitetura e banco de dados | ✅ Concluída (2026-11-25) |
 | 2 | Autenticação e segurança | ✅ Concluída (2026-11-25) |
-| 3 | Produtos e estoque | ⏳ Próxima |
-| 4 | Vendas e PDV | ⏳ Pendente |
+| 3 | Produtos e estoque | ✅ Concluída (2026-11-25) |
+| 4 | Vendas e PDV | ⏳ Próxima |
 | 5 | Clientes e fornecedores | ⏳ Pendente |
 | 6 | Compras | ⏳ Pendente |
 | 7 | Financeiro | ⏳ Pendente |
@@ -40,6 +40,11 @@ Nova migration: `dotnet ef migrations add <Nome> --project src/WpcErp.Infrastruc
 - **Frontend:** Angular 22 + Material, login (senha → 2FA / recuperação), troca de senha, configuração de 2FA com QR code, layout responsivo com menu lateral, gestão de usuários (busca, ordenação, paginação, permissões por módulo, redefinir senha/2FA, desbloquear), interceptor global de erros, locale pt-BR/BRL.
 - **Testes:** backend 20 (2 unitários + 18 integração, incluindo fluxo completo de 2FA, bloqueio, CSRF, 429, permissões); frontend 9 (guards, validadores). Teste manual ponta a ponta via proxy OK.
 
+## Etapa 3 — entregue
+- **Backend:** categorias (CRUD + ativar/desativar), produtos (lista paginada com busca, filtros por categoria/situação/estoque baixo e ordenação; cadastro com estoque inicial; edição; ativar/desativar), ajustes manuais com justificativa, histórico de movimentações com filtros por produto/tipo/origem/período. Bloqueio de linha garante integridade sob concorrência. Auditoria de todas as alterações.
+- **Frontend:** tela de Produtos (tabela paginada no servidor, filtros, margem, alerta de estoque baixo), diálogos de produto, categorias e ajuste (prévia do saldo final), tela de Movimentações com filtro por período. Menu: Produtos, Estoque.
+- **Testes:** backend 37 (10 unitários + 27 integração, incl. 12 retiradas simultâneas com saldo 5 → exatamente 5 aceitas e histórico consistente); frontend 11.
+
 ## Pendências conhecidas
 - Dockerfiles da API/web, nginx/HTTPS, forwarded headers (IP real atrás do proxy) e backup: etapa 9.
 - Tela de consulta de auditoria: etapa 9.
@@ -49,4 +54,4 @@ Nova migration: `dotnet ef migrations add <Nome> --project src/WpcErp.Infrastruc
 .NET 10.0.402 · Node 24.19.0 · npm 11.17.0 · Docker 29.8.2 · Git 2.55.0 · Angular 22.3.0.
 
 ## Histórico
-- 2026-11-25 — Arquitetura aprovada; etapas 1 e 2 concluídas.
+- 2026-11-25 — Arquitetura aprovada; etapas 1, 2 e 3 concluídas.

@@ -17,8 +17,32 @@ public sealed class AppDbContext(
     DbContextOptions<AppDbContext> options,
     TimeProvider relogio,
     IUsuarioAtual? usuarioAtual = null)
-    : IdentityDbContext<Usuario, IdentityRole<Guid>, Guid>(options)
+    : IdentityDbContext<Usuario, IdentityRole<Guid>, Guid>(options), IAppDbContext
 {
+    public async Task<IReadOnlyList<Produto>> BloquearProdutosAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct = default)
+    {
+        if (Database.CurrentTransaction is null)
+            throw new InvalidOperationException("O bloqueio de produtos exige uma transação aberta.");
+        var lista = ids.Distinct().OrderBy(i => i).ToArray();
+
+        // Bloqueia em ordem de Id: duas vendas simultâneas nunca se bloqueiam mutuamente (sem deadlock).
+        await Database.ExecuteSqlAsync(
+            $"SELECT 1 FROM \"Produtos\" WHERE \"Id\" = ANY({lista}) ORDER BY \"Id\" FOR UPDATE", ct);
+
+        // Instâncias já rastreadas podem ter saldo antigo: recarrega após obter o bloqueio.
+        foreach (var entry in ChangeTracker.Entries<Produto>().Where(e => lista.Contains(e.Entity.Id)).ToList())
+            await entry.ReloadAsync(ct);
+
+        return await Produtos.Where(p => lista.Contains(p.Id)).ToListAsync(ct);
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, string>> NomesUsuariosAsync(IEnumerable<Guid> ids, CancellationToken ct = default)
+    {
+        var lista = ids.Distinct().ToList();
+        return await Users.AsNoTracking().Where(u => lista.Contains(u.Id))
+            .ToDictionaryAsync(u => u.Id, u => u.NomeCompleto, ct);
+    }
+
     public DbSet<Categoria> Categorias => Set<Categoria>();
     public DbSet<Produto> Produtos => Set<Produto>();
     public DbSet<Cliente> Clientes => Set<Cliente>();
