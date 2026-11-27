@@ -9,9 +9,17 @@ Status: **aprovada em 2026-11-25**
 - **Sem retry automático no EF** para não conflitar com transações explícitas.
 - **Exclusão em cascata desativada** para entidades do domínio (testado).
 - Categorias financeiras padrão e configurações iniciais criadas via `HasData` na migration.
-- Migrations aplicadas automaticamente só em Development; em produção, aplicação explícita (etapa 9).
+- Migrations aplicadas automaticamente só em Development; em produção, pelo serviço `migrador` (`--migrar`) antes de a API subir.
 - **Validação no backend com DataAnnotations** (nativo do ASP.NET Core) em vez de FluentValidation — sem dependência extra; regras de negócio ficam nos serviços.
 - **Angular 22** (standalone, signals, Vitest) + Angular Material 22; ícones `material-symbols` hospedados localmente (sem CDN externo); `qrcode` para o QR do 2FA.
+
+## 0.7 Produção e auditoria (etapa 9)
+- **Registros imutáveis no banco:** gatilhos PostgreSQL rejeitam UPDATE/DELETE em `LogsAuditoria`, `MovimentacoesEstoque` e `LancamentosFinanceiros` (correções são sempre lançamentos inversos). A consulta de auditoria é somente leitura.
+- **Topologia:** nginx (único serviço com portas 80/443) → API (8080, rede interna) → PostgreSQL (sem porta publicada). `Proxy__Ativo=true` liga ForwardedHeaders para o IP real chegar à auditoria e ao rate limit.
+- **HTTPS:** Let's Encrypt via certbot no servidor; certificados copiados com `cp -L` para `ops/nginx/certs` e webroot em `ops/nginx/certbot`.
+- **Chaves DataProtection** em volume (`/chaves`) para manter sessões entre reinícios/atualizações.
+- **Backup:** contêiner `postgres:17-alpine` com `pg_dump` custom a cada N horas, retenção em dias, gravação atômica (`.parcial` → final) e restauração de teste em banco temporário após cada backup (`ULTIMO_STATUS`). Cópia externa é responsabilidade da operação (`docs/OPERACAO.md`).
+- **Logs:** JSON no console, rotação pelo driver `json-file` do Docker (5 × 10 MB).
 
 ## 0.6 Financeiro (etapa 7)
 - **Caixa físico único** (índice parcial: um aberto). Todo lançamento em dinheiro carrega `CaixaId`; esperado = abertura + entradas em dinheiro − saídas em dinheiro (vendas, quitações, suprimento, sangria). PIX/cartão não entram na gaveta.
@@ -155,7 +163,7 @@ Organização por módulo (feature) dentro de cada camada — sem abstrações e
 ## 6. Tratamento de erros e validação
 
 - Middleware global → respostas `ProblemDetails` (RFC 9457), sem expor stack trace em produção.
-- Validação no backend (FluentValidation) é a fonte da verdade; frontend replica com Reactive Forms.
+- Validação no backend (DataAnnotations + regras nos serviços) é a fonte da verdade; frontend replica com Reactive Forms.
 
 ## 7. Etapas
 

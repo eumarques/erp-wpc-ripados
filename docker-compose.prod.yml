@@ -1,0 +1,90 @@
+# Produção: docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+# O banco não é exposto; só o nginx publica as portas 80/443.
+name: wpc-erp-prod
+
+# Logs JSON do Docker com rotação (até 5 × 10 MB por serviço).
+x-logs: &logs
+  driver: json-file
+  options: { max-size: "10m", max-file: "5" }
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    logging: *logs
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?defina no .env.prod}
+      POSTGRES_USER: ${POSTGRES_USER:?defina no .env.prod}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina no .env.prod}
+      TZ: America/Sao_Paulo
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # Aplica migrations e cria o administrador inicial; encerra antes de a API subir.
+  migrador:
+    build: ./backend
+    command: ["--migrar"]
+    environment: &ambiente_api
+      ConnectionStrings__Default: Host=db;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+      AdminInicial__Usuario: ${ADMIN_USUARIO:-admin}
+      AdminInicial__Senha: ${ADMIN_SENHA_INICIAL:-}   # só usada se não houver administrador; apague após o 1º acesso
+      AdminInicial__Nome: ${ADMIN_NOME:-Administrador}
+      Proxy__Ativo: "true"
+      DataProtection__Diretorio: /chaves
+    volumes:
+      - chaves:/chaves
+    depends_on:
+      db: { condition: service_healthy }
+    restart: "no"
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    logging: *logs
+    environment: *ambiente_api
+    volumes:
+      - chaves:/chaves
+    depends_on:
+      migrador: { condition: service_completed_successfully }
+
+  web:
+    build: ./frontend
+    restart: unless-stopped
+    logging: *logs
+    ports:
+      - "${HTTP_PORTA:-80}:80"
+      - "${HTTPS_PORTA:-443}:443"
+    volumes:
+      - ${CERTIFICADOS_DIR:-./ops/nginx/certs}:/etc/nginx/certs:ro
+      - ${CERTBOT_WEBROOT:-./ops/nginx/certbot}:/var/www/certbot:ro
+    depends_on:
+      - api
+
+  # Backup diário (pg_dump) com retenção e teste de restauração automático após cada backup.
+  backup:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    logging: *logs
+    entrypoint: ["/bin/sh", "/scripts/agendar.sh"]
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB}
+      BACKUP_INTERVALO_HORAS: ${BACKUP_INTERVALO_HORAS:-24}
+      BACKUP_RETENCAO_DIAS: ${BACKUP_RETENCAO_DIAS:-30}
+      TZ: America/Sao_Paulo
+    volumes:
+      - ./ops/backup:/scripts:ro
+      - ${BACKUP_DIR:-./backups}:/backups
+    depends_on:
+      db: { condition: service_healthy }
+
+volumes:
+  pgdata:
+  chaves:

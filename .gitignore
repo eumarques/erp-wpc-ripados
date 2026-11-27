@@ -485,3 +485,10 @@ $RECYCLE.BIN/
 .env
 ops/backup/dumps/
 
+
+# Produção
+.env.prod
+backups/
+ops/nginx/certs/
+ops/nginx/certbot/
+

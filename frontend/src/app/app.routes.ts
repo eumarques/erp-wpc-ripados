@@ -111,6 +111,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/usuarios/usuarios-lista').then(m => m.UsuariosLista),
       },
       {
+        path: 'auditoria',
+        canActivate: [permissaoGuard(Permissao.AuditoriaVisualizar)],
+        loadComponent: () => import('./features/auditoria/auditoria').then(m => m.Auditoria),
+      },
+      {
         path: 'conta/senha',
         loadComponent: () => import('./features/auth/trocar-senha/trocar-senha').then(m => m.TrocarSenha),
       },

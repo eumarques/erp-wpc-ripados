@@ -11,7 +11,7 @@
 | 6 | Compras | ✅ Concluída (2026-11-25) |
 | 7 | Financeiro | ✅ Concluída (2026-11-25) |
 | 8 | Dashboard e relatórios | ✅ Concluída (2026-11-25) |
-| 9 | Testes, auditoria e produção | ⏳ Próxima |
+| 9 | Testes, auditoria e produção | ✅ Concluída (2026-11-27) |
 
 ## Como rodar (desenvolvimento)
 ```powershell
@@ -80,14 +80,20 @@ Nova migration: `dotnet ef migrations add <Nome> --project src/WpcErp.Infrastruc
 - **Frontend:** Painel (KPIs com variação + seta + texto, gráfico de linhas Chart.js com tooltip, legenda e alternativa em tabela, rankings em barras HTML com valores escritos) e Relatórios (download dos CSVs). Paleta de dados validada com o validador da skill dataviz (CVD, contraste, claridade) nos temas claro e escuro.
 - **Testes:** backend 92 (39 unitários + 53 integração); frontend 19.
 
+## Etapa 9 — entregue
+- **Auditoria:** API `/api/auditoria` (filtros por período, ação, usuário, entidade; permissão `Auditoria.Visualizar`) e tela **Administração › Auditoria** com valores antes/depois. Migration `AuditoriaImutavel`: gatilhos impedem UPDATE/DELETE em `LogsAuditoria`, `MovimentacoesEstoque` e `LancamentosFinanceiros`.
+- **Produção:** `Program.cs` com ForwardedHeaders (`Proxy__Ativo`), DataProtection persistente (`/chaves`), logs JSON e `--migrar`; Dockerfiles da API e da web; nginx com HTTPS, HSTS, CSP e rate limit; `docker-compose.prod.yml` (banco sem porta exposta, migrador antes da API, rotação de logs); backup periódico com teste automático de restauração (`ops/backup`); guia `docs/OPERACAO.md` (deploy, Let's Encrypt, atualização, backup/restauração).
+- **Correções na revisão:** webroot do certbot virou pasta comum (o volume nomeado não era acessível ao certbot do servidor) e certificados copiados com `cp -L` (links simbólicos do Let's Encrypt quebram ao montar); `ADMIN_SENHA_INICIAL` deixou de ser obrigatória para poder ser apagada após o 1º acesso; acento corrompido no `.gitignore`.
+- **Verificações:** `dotnet list package --vulnerable --include-transitive` e `npm audit --omit=dev` sem vulnerabilidades; `docker compose -f docker-compose.prod.yml config` válido (e recusa sem `POSTGRES_PASSWORD`); `backup.sh` + `testar-restauracao.sh` executados contra o banco de dev: OK (26 tabelas, 6 migrations, admin presente). Imagens de produção não foram construídas localmente (pouco disco).
+- **Testes:** backend 94 (39 unitários + 55 integração); frontend 22.
+
 ## Pendências conhecidas
-- Vínculo da venda com caixa aberto e recebíveis do cartão por parcela: etapa 7.
-- Dockerfiles da API/web, nginx/HTTPS, forwarded headers (IP real atrás do proxy) e backup: etapa 9.
-- Tela de consulta de auditoria: etapa 9.
+- Build das imagens de produção ainda não testado (fazer no servidor, ver `docs/OPERACAO.md`).
 - Aviso de build `expo/tsconfig.base` vem de `C:\Users\Tiago Marques\Downloads\tsconfig.json` (fora do projeto); inofensivo.
 
 ## Ambiente verificado (2026-11-25)
 .NET 10.0.402 · Node 24.19.0 · npm 11.17.0 · Docker 29.8.2 · Git 2.55.0 · Angular 22.3.0.
 
 ## Histórico
-- 2026-11-25 — Arquitetura aprovada; etapas 1 a 4 concluídas.
+- 2026-11-25 — Arquitetura aprovada; etapas 1 a 8 concluídas.
+- 2026-11-27 — Etapa 9 concluída.

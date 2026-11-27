@@ -59,6 +59,7 @@ export const MENU: SecaoMenu[] = [
     itens: [
       { rotulo: 'Usuários', icone: 'manage_accounts', rota: '/usuarios', permissao: Permissao.UsuariosGerenciar, descricao: 'Acessos e permissões' },
       { rotulo: 'Configurações', icone: 'settings', rota: '/configuracoes', permissao: Permissao.ConfiguracoesGerenciar, descricao: 'Desconto PIX, taxas e empresa' },
+      { rotulo: 'Auditoria', icone: 'policy', rota: '/auditoria', permissao: Permissao.AuditoriaVisualizar, descricao: 'Histórico de alterações' },
     ],
   },
 ];

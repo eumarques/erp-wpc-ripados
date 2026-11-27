@@ -1,0 +1,27 @@
+table { min-width: 860px; }
+
+.aviso { margin: -8px 0 16px; }
+.nowrap { white-space: nowrap; }
+.id { display: block; font-size: 0.75rem; font-family: monospace; }
+
+.detalhe { padding: 0 16px 16px; background: var(--mat-sys-surface-container-low); }
+
+.valores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+
+  h2 { font-size: 0.875rem; margin: 12px 0 4px; }
+
+  pre {
+    margin: 0;
+    padding: 12px;
+    max-height: 320px;
+    overflow: auto;
+    font-size: 0.8125rem;
+    white-space: pre-wrap;
+    word-break: break-word;
+    border-radius: 8px;
+    background: var(--mat-sys-surface-container);
+  }
+}

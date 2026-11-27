@@ -25,6 +25,7 @@ public interface IAppDbContext
     DbSet<LancamentoFinanceiro> LancamentosFinanceiros { get; }
     DbSet<TaxaCartao> TaxasCartao { get; }
     DbSet<Configuracao> Configuracoes { get; }
+    DbSet<LogAuditoria> LogsAuditoria { get; }
 
     DatabaseFacade Database { get; }
     Task<int> SaveChangesAsync(CancellationToken ct = default);
