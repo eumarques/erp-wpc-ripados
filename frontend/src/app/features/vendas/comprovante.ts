@@ -12,9 +12,10 @@ import { ParametrosVenda, ROTULO_FORMA, VendaDetalhe, VendasService, FormaPagame
   imports: [CurrencyPipe, DatePipe, DecimalPipe, MatButtonModule, MatIconModule],
   template: `
     <div class="barra nao-imprimir">
-      <button mat-flat-button type="button" (click)="imprimir()" [disabled]="!venda()"><mat-icon>print</mat-icon> Imprimir</button>
+      <button mat-flat-button type="button" (click)="imprimir()" [disabled]="!venda()"><mat-icon>print</mat-icon> Imprimir / Salvar PDF</button>
       <button mat-button type="button" (click)="fechar()">Fechar</button>
     </div>
+    <p class="dica nao-imprimir">Para salvar no computador, escolha <strong>"Salvar como PDF"</strong> em Destino na tela de impressão.</p>
     @if (erro()) { <p class="erro-formulario">{{ erro() }}</p> }
     @if (venda(); as v) {
       <article class="cupom">
@@ -43,6 +44,7 @@ import { ParametrosVenda, ROTULO_FORMA, VendaDetalhe, VendasService, FormaPagame
           <div class="linha"><span>Desconto</span><span>−{{ v.desconto - v.descontoPix | currency }}</span></div>
         }
         @if (v.descontoPix > 0) { <div class="linha"><span>Desconto PIX</span><span>−{{ v.descontoPix | currency }}</span></div> }
+        @if (v.acrescimo > 0) { <div class="linha"><span>Acréscimo crédito {{ v.pagamentos[0]?.parcelas }}x</span><span>+{{ v.acrescimo | currency }}</span></div> }
         <div class="linha total"><span>TOTAL</span><span>{{ v.total | currency }}</span></div>
         @for (p of v.pagamentos; track $index) {
           <div class="linha">
@@ -59,6 +61,7 @@ import { ParametrosVenda, ROTULO_FORMA, VendaDetalhe, VendasService, FormaPagame
   styles: `
     :host { display: block; background: #fff; color: #000; min-height: 100vh; }
     .barra { display: flex; gap: 8px; padding: 12px; justify-content: center; }
+    .dica { margin: 0 12px 8px; text-align: center; font-size: 12px; color: #555; }
     .cupom { width: 72mm; margin: 0 auto; padding: 4mm; font: 12px/1.35 ui-monospace, 'Courier New', monospace; }
     header { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; margin-bottom: 8px; }
     header strong { font-size: 14px; }
@@ -86,6 +89,9 @@ export class Comprovante implements OnInit {
       ]);
       this.venda.set(venda);
       this.empresa.set(empresa);
+      // O título vira o nome sugerido do PDF: "Comprovante venda 12 - 01-12-2026".
+      const data = new Date(venda.data).toLocaleDateString('pt-BR').replace(/\//g, '-');
+      document.title = `Comprovante venda ${venda.numero} - ${data}`;
       setTimeout(() => window.print(), 300);
     } catch (e) {
       this.erro.set(mensagemErro(e));

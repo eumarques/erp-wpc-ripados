@@ -13,15 +13,16 @@ export interface Usuario {
   bloqueadoAte: string | null;
   ultimoAcessoEm: string | null;
   permissoes: string[];
+  comissaoPercentual: number;
 }
 
 export interface CriarUsuario {
   nomeCompleto: string; usuario: string; email: string | null; perfil: string;
-  senhaTemporaria: string; permissoes: string[];
+  senhaTemporaria: string; permissoes: string[]; comissaoPercentual: number;
 }
 
 export interface AtualizarUsuario {
-  nomeCompleto: string; email: string | null; perfil: string; ativo: boolean; permissoes: string[];
+  nomeCompleto: string; email: string | null; perfil: string; ativo: boolean; permissoes: string[]; comissaoPercentual: number;
 }
 
 @Injectable({ providedIn: 'root' })

@@ -6,13 +6,13 @@ import { Pagina, parametros } from '../../core/http/pagina';
 export interface Categoria { id: string; nome: string; ativo: boolean; quantidadeProdutos: number; }
 
 export interface Produto {
-  id: string; sku: string; nome: string; categoriaId: string; categoriaNome: string;
+  id: string; sku: string; nome: string; codigoCor: string | null; unidadesPorCaixa: number | null; categoriaId: string; categoriaNome: string;
   custoAquisicao: number | null; precoVenda: number; margemPercentual: number | null;
   quantidadeEstoque: number; estoqueMinimo: number; abaixoDoMinimo: boolean; ativo: boolean;
 }
 
 export interface SalvarProduto {
-  sku: string; nome: string; categoriaId: string; custoAquisicao: number; precoVenda: number;
+  sku: string; nome?: string | null; codigoCor: string | null; unidadesPorCaixa: number | null; categoriaId: string; custoAquisicao: number; precoVenda: number;
   estoqueMinimo: number; estoqueInicial?: number;
 }
 
@@ -68,4 +68,15 @@ export class ProdutosService {
   ajustar(produtoId: string, tipo: TipoMovimentacao, quantidade: number, justificativa: string): Observable<Movimentacao> {
     return this.http.post<Movimentacao>('/api/estoque/ajustes', { produtoId, tipo, quantidade, justificativa });
   }
+}
+
+/** "560 un · 35 cx" — divide o saldo em caixas fechadas e unidades avulsas quando o produto vem em caixa. */
+export function descreverEmCaixas(unidades: number, porCaixa: number | null): string | null {
+  if (!porCaixa || porCaixa <= 1 || unidades <= 0) return null;
+  const caixas = Math.floor(unidades / porCaixa);
+  const avulsas = unidades % porCaixa;
+  const partes = [];
+  if (caixas) partes.push(`${caixas} cx`);
+  if (avulsas) partes.push(`${avulsas} un avulsa${avulsas > 1 ? 's' : ''}`);
+  return partes.join(' + ');
 }

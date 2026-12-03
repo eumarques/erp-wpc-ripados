@@ -14,6 +14,8 @@ public sealed record PontoDiario(DateOnly Dia, decimal Faturamento, decimal Lucr
 
 public sealed record ItemRanking(string Rotulo, string? Detalhe, decimal Valor, decimal Quantidade, decimal? Lucro);
 
+public sealed record ComissaoVendedorDto(Guid VendedorId, string Vendedor, int Vendas, decimal TotalVendido, decimal Comissao);
+
 public sealed record DashboardDto(
     DateOnly De, DateOnly Ate, Indicadores Atual, Indicadores Anterior, IReadOnlyList<PontoDiario> Serie,
     IReadOnlyList<ItemRanking> FormasPagamento, IReadOnlyList<ItemRanking> TopProdutos, IReadOnlyList<ItemRanking> Vendedores,
@@ -41,8 +43,9 @@ public sealed class ServicoRelatorios(IAppDbContext db, TimeProvider relogio)
         var anteriorAte = de.AddDays(-1);
         var anteriorDe = anteriorAte.AddDays(-(dias - 1));
 
-        var vendas = await VendasConcluidas(de, ate).Select(v => new { v.Data, v.Total, v.CustoTotal }).ToListAsync(ct);
-        var anteriores = await VendasConcluidas(anteriorDe, anteriorAte).Select(v => new { v.Total, v.CustoTotal }).ToListAsync(ct);
+        // Faturamento sem o acréscimo do crédito: ele só repassa a taxa da maquininha, não é receita da loja.
+        var vendas = await VendasConcluidas(de, ate).Select(v => new { v.Data, Total = v.Total - v.Acrescimo, v.CustoTotal }).ToListAsync(ct);
+        var anteriores = await VendasConcluidas(anteriorDe, anteriorAte).Select(v => new { Total = v.Total - v.Acrescimo, v.CustoTotal }).ToListAsync(ct);
 
         static Indicadores Calcular(IReadOnlyCollection<(decimal Total, decimal Custo)> l)
         {
@@ -67,7 +70,7 @@ public sealed class ServicoRelatorios(IAppDbContext db, TimeProvider relogio)
             .OrderByDescending(x => x.Valor).Take(10).ToListAsync(ct);
 
         var porVendedor = await VendasConcluidas(de, ate).GroupBy(v => v.VendedorId)
-            .Select(g => new { Id = g.Key, Valor = g.Sum(v => v.Total), Qtd = g.Count() }).OrderByDescending(x => x.Valor).ToListAsync(ct);
+            .Select(g => new { Id = g.Key, Valor = g.Sum(v => v.Total - v.Acrescimo), Qtd = g.Count() }).OrderByDescending(x => x.Valor).ToListAsync(ct);
         var nomes = await db.NomesUsuariosAsync(porVendedor.Select(v => v.Id), ct);
 
         var hoje = Hoje;
@@ -86,6 +89,28 @@ public sealed class ServicoRelatorios(IAppDbContext db, TimeProvider relogio)
             await db.ContasPagar.AsNoTracking().Where(c => c.Status == StatusConta.Aberta && c.Vencimento < hoje).SumAsync(c => c.Valor, ct));
     }
 
+    /// <summary>Comissões por vendedor no período (somente vendas concluídas; canceladas não geram comissão).</summary>
+    public async Task<IReadOnlyList<ComissaoVendedorDto>> ComissoesAsync(DateOnly de, DateOnly ate, CancellationToken ct)
+    {
+        if (ate < de) throw new RegraNegocioException("Período inválido.");
+        if (ate.DayNumber - de.DayNumber > 366) throw new RegraNegocioException("Período máximo de 1 ano.");
+        var linhas = await VendasConcluidas(de, ate).GroupBy(v => v.VendedorId)
+            // Mesma base da comissão (ServicoVendas): valor dos produtos, sem o acréscimo do crédito.
+            .Select(g => new { Id = g.Key, Qtd = g.Count(), Total = g.Sum(v => v.Total - v.Acrescimo), Comissao = g.Sum(v => v.ComissaoValor) })
+            .ToListAsync(ct);
+        var nomes = await db.NomesUsuariosAsync(linhas.Select(l => l.Id), ct);
+        return linhas
+            .Select(l => new ComissaoVendedorDto(l.Id, nomes.GetValueOrDefault(l.Id) ?? "—", l.Qtd, l.Total, l.Comissao))
+            .OrderByDescending(l => l.TotalVendido).ToList();
+    }
+
+    public async Task<byte[]> ComissoesCsvAsync(DateOnly de, DateOnly ate, CancellationToken ct)
+    {
+        var linhas = await ComissoesAsync(de, ate, ct);
+        return Csv(["Vendedor", "Vendas", "Total vendido", "Comissão"],
+            linhas.Select(l => new object?[] { l.Vendedor, l.Vendas, l.TotalVendido, l.Comissao }));
+    }
+
     // ---------- Exportações CSV (Excel pt-BR: separador ";", vírgula decimal, UTF-8 com BOM) ----------
 
     public async Task<byte[]> VendasCsvAsync(DateOnly de, DateOnly ate, CancellationToken ct)
@@ -94,15 +119,15 @@ public sealed class ServicoRelatorios(IAppDbContext db, TimeProvider relogio)
         var fim = FusoHorario.FimDoDiaUtc(ate);
         var linhas = await db.Vendas.AsNoTracking().Where(v => v.Data >= ini && v.Data < fim).OrderBy(v => v.Numero)
             .Select(v => new { v.Numero, v.Data, Cliente = v.Cliente != null ? v.Cliente.Nome : null, v.VendedorId, v.Status, v.Subtotal,
-                v.Desconto, v.Total, v.TotalTaxas, v.CustoTotal, Formas = v.Pagamentos.Select(p => p.Forma).ToList() })
+                v.Desconto, v.Acrescimo, v.Total, v.TotalTaxas, v.CustoTotal, Formas = v.Pagamentos.Select(p => p.Forma).ToList() })
             .ToListAsync(ct);
         var nomes = await db.NomesUsuariosAsync(linhas.Select(l => l.VendedorId), ct);
-        return Csv(["Número", "Data", "Cliente", "Vendedor", "Situação", "Subtotal", "Desconto", "Total", "Taxas cartão", "Custo", "Lucro bruto", "Pagamento"],
+        return Csv(["Número", "Data", "Cliente", "Vendedor", "Situação", "Subtotal", "Desconto", "Acréscimo crédito", "Total", "Taxas cartão", "Custo", "Lucro bruto", "Pagamento"],
             linhas.Select(l => new object?[]
             {
                 l.Numero, TimeZoneInfo.ConvertTimeFromUtc(l.Data, FusoHorario.Brasilia), l.Cliente, nomes.GetValueOrDefault(l.VendedorId),
-                l.Status == StatusVenda.Concluida ? "Concluída" : "Cancelada", l.Subtotal, l.Desconto, l.Total, l.TotalTaxas, l.CustoTotal,
-                l.Status == StatusVenda.Concluida ? l.Total - l.CustoTotal : 0m, string.Join(" + ", l.Formas.Distinct().Select(NomeForma)),
+                l.Status == StatusVenda.Concluida ? "Concluída" : "Cancelada", l.Subtotal, l.Desconto, l.Acrescimo, l.Total, l.TotalTaxas, l.CustoTotal,
+                l.Status == StatusVenda.Concluida ? l.Total - l.Acrescimo - l.CustoTotal : 0m, string.Join(" + ", l.Formas.Distinct().Select(NomeForma)),
             }));
     }
 
@@ -113,7 +138,7 @@ public sealed class ServicoRelatorios(IAppDbContext db, TimeProvider relogio)
             .Select(g => new { g.Key.Sku, g.Key.Nome, g.Key.Categoria, Qtd = g.Sum(i => i.Quantidade), Faturamento = g.Sum(i => i.Total),
                 Custo = g.Sum(i => i.CustoUnitario * i.Quantidade) })
             .OrderByDescending(x => x.Faturamento).ToListAsync(ct);
-        return Csv(["SKU", "Produto", "Categoria", "Quantidade", "Faturamento", "Custo", "Lucro bruto", "Margem %"],
+        return Csv(["Código", "Produto", "Categoria", "Quantidade", "Faturamento", "Custo", "Lucro bruto", "Margem %"],
             linhas.Select(l => new object?[]
             {
                 l.Sku, l.Nome, l.Categoria, l.Qtd, l.Faturamento, l.Custo, l.Faturamento - l.Custo,
@@ -124,12 +149,12 @@ public sealed class ServicoRelatorios(IAppDbContext db, TimeProvider relogio)
     public async Task<byte[]> EstoqueCsvAsync(CancellationToken ct)
     {
         var linhas = await db.Produtos.AsNoTracking().Where(p => p.Ativo).OrderBy(p => p.Nome)
-            .Select(p => new { p.Sku, p.Nome, Categoria = p.Categoria!.Nome, p.QuantidadeEstoque, p.EstoqueMinimo, p.CustoAquisicao, p.PrecoVenda })
+            .Select(p => new { p.Sku, p.Nome, p.CodigoCor, Categoria = p.Categoria!.Nome, p.QuantidadeEstoque, p.EstoqueMinimo, p.CustoAquisicao, p.PrecoVenda })
             .ToListAsync(ct);
-        return Csv(["SKU", "Produto", "Categoria", "Estoque", "Mínimo", "Custo médio", "Valor em estoque", "Preço de venda", "Situação"],
+        return Csv(["Código", "Produto", "Cor", "Categoria", "Estoque", "Mínimo", "Custo médio", "Valor em estoque", "Preço de venda", "Situação"],
             linhas.Select(l => new object?[]
             {
-                l.Sku, l.Nome, l.Categoria, l.QuantidadeEstoque, l.EstoqueMinimo, l.CustoAquisicao,
+                l.Sku, l.Nome, l.CodigoCor, l.Categoria, l.QuantidadeEstoque, l.EstoqueMinimo, l.CustoAquisicao,
                 Math.Max(0, l.QuantidadeEstoque) * l.CustoAquisicao, l.PrecoVenda,
                 l.QuantidadeEstoque <= l.EstoqueMinimo ? "Abaixo do mínimo" : "OK",
             }));

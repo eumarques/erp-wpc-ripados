@@ -43,7 +43,7 @@ export class Movimentacoes implements OnInit {
   readonly produtoId = input<string>();
   readonly produto = input<string>();
 
-  protected readonly colunas = ['data', 'produto', 'tipo', 'origem', 'quantidade', 'saldo', 'usuario', 'justificativa'];
+  protected readonly colunas = ['data', 'codigo', 'cor', 'tipo', 'origem', 'quantidade', 'saldo', 'usuario', 'justificativa'];
   protected readonly origens = Object.entries(ROTULO_ORIGEM) as [OrigemMovimentacao, string][];
   protected rotulo(m: Movimentacao): string { return ROTULO_ORIGEM[m.origem]; }
   protected readonly itens = signal<Movimentacao[]>([]);

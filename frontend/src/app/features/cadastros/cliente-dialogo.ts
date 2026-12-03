@@ -14,6 +14,7 @@ import { firstValueFrom } from 'rxjs';
 import { documentoValido, formatarDocumento, formatarTelefone, somenteDigitos, telefoneValido } from '../../core/formatacao';
 import { mensagemErro } from '../../core/http/erros';
 import { EnderecoCampos, grupoEndereco } from '../../shared/endereco-campos';
+import { PedirDadosCliente } from '../../shared/pedir-dados-cliente';
 import { CadastrosService, Cliente, TipoPessoa, enderecoParaApi } from './cadastros.service';
 
 /** Dados: id do cliente para editar, ou null para cadastrar (também usado pelo PDV). Retorna o Cliente salvo. */
@@ -21,11 +22,11 @@ import { CadastrosService, Cliente, TipoPessoa, enderecoParaApi } from './cadast
   selector: 'app-cliente-dialogo',
   imports: [
     ReactiveFormsModule, MatButtonModule, MatButtonToggleModule, MatCheckboxModule, MatDialogModule, MatExpansionModule,
-    MatFormFieldModule, MatInputModule, MatProgressBarModule, MatSlideToggleModule, EnderecoCampos,
+    MatFormFieldModule, MatInputModule, MatProgressBarModule, MatSlideToggleModule, EnderecoCampos, PedirDadosCliente,
   ],
   templateUrl: './cliente-dialogo.html',
   styles: `form { padding-top: 8px; } .tipo { margin-bottom: 16px; } mat-expansion-panel { margin: 4px 0 12px; box-shadow: none !important; border: 1px solid var(--mat-sys-outline-variant); }
-    .lgpd { display: block; margin: 4px 0; } .ajuda { margin: 0 0 8px 32px; font-size: 12px; }`,
+    .lgpd { display: block; margin: 4px 0; } .ajuda { margin: 0 0 8px 32px; font-size: 12px; } .pedir-dados { margin-right: auto; }`,
 })
 export class ClienteDialogo implements OnInit {
   private readonly ref = inject(MatDialogRef<ClienteDialogo, Cliente>);

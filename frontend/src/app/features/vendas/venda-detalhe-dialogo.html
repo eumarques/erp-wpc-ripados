@@ -40,6 +40,7 @@
       <div><span>Subtotal</span><span>{{ v.subtotal | currency }}</span></div>
       @if (v.desconto - v.descontoPix > 0) { <div><span>Desconto</span><span>−{{ v.desconto - v.descontoPix | currency }}</span></div> }
       @if (v.descontoPix > 0) { <div><span>Desconto PIX</span><span>−{{ v.descontoPix | currency }}</span></div> }
+      @if (v.acrescimo > 0) { <div><span>Acréscimo crédito {{ v.pagamentos[0]?.parcelas }}x</span><span>+{{ v.acrescimo | currency }}</span></div> }
       <div class="total"><span>Total</span><span>{{ v.total | currency }}</span></div>
     </div>
 

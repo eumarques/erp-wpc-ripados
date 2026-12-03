@@ -43,7 +43,7 @@ public sealed class ServicoVendas(
             r.Restante, r.Troco, r.TotalTaxas,
             r.Itens.Select(i => new ItemSimuladoDto(i.Produto.Id, i.Produto.Sku, i.Produto.Nome, i.Quantidade, i.PrecoUnitario,
                 i.Desconto, i.Total, i.Produto.QuantidadeEstoque)).ToList(),
-            r.Pagamentos.Select(MapearPagamento).ToList(), pendencias, avisos);
+            r.Pagamentos.Select(MapearPagamento).ToList(), pendencias, avisos, r.Acrescimo);
     }
 
     /// <summary>
@@ -64,6 +64,9 @@ public sealed class ServicoVendas(
         var calculo = Calcular(req, produtos, parametros, aut);
         var agora = relogio.GetUtcNow().UtcDateTime;
         var venda = calculo.CriarVenda(vendedorId, req.ClienteId, agora, req.Observacao);
+        venda.ComissaoPercentual = await db.ComissaoPercentualAsync(vendedorId, ct);
+        // Comissão sobre o valor dos produtos: o acréscimo do crédito é repasse da taxa, não venda.
+        venda.ComissaoValor = Math.Round((venda.Total - venda.Acrescimo) * venda.ComissaoPercentual / 100m, 2, MidpointRounding.AwayFromZero);
         // Dinheiro só com caixa aberto: o valor entra na conferência do fechamento.
         if (venda.Pagamentos.Any(p => p.Forma == FormaPagamento.Dinheiro))
             venda.CaixaId = (await caixas.ExigirAbertoAsync(ct)).Id;
@@ -158,7 +161,7 @@ public sealed class ServicoVendas(
             v.Itens.OrderBy(i => i.Produto!.Nome).Select(i => new VendaItemDto(i.ProdutoId, i.Produto!.Sku, i.Produto.Nome,
                 i.Quantidade, i.PrecoUnitario, i.Desconto, i.Total)).ToList(),
             v.Pagamentos.Select(p => new PagamentoDto(p.Forma, p.Valor, p.Parcelas, p.TaxaPercentual, p.ValorTaxa,
-                p.ValorLiquido, p.Troco)).ToList());
+                p.ValorLiquido, p.Troco)).ToList(), v.Acrescimo);
     }
 
     private static ResultadoVenda Calcular(VendaRequest req, IReadOnlyDictionary<Guid, Domain.Cadastros.Produto> produtos,

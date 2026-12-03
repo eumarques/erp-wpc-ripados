@@ -17,7 +17,8 @@ public sealed class ServicoProdutos(IAppDbContext db, ServicoEstoque estoque, IA
         if (!string.IsNullOrWhiteSpace(f.Busca))
         {
             var padrao = Consultas.PadraoContem(f.Busca);
-            q = q.Where(p => EF.Functions.Like(p.Nome.ToLower(), padrao, @"\") || EF.Functions.Like(p.Sku.ToLower(), padrao, @"\"));
+            q = q.Where(p => EF.Functions.Like(p.Nome.ToLower(), padrao, @"\") || EF.Functions.Like(p.Sku.ToLower(), padrao, @"\")
+                || (p.CodigoCor != null && EF.Functions.Like(p.CodigoCor.ToLower(), padrao, @"\")));
         }
         if (f.CategoriaId is { } cat) q = q.Where(p => p.CategoriaId == cat);
         if (f.Ativo is { } ativo) q = q.Where(p => p.Ativo == ativo);
@@ -60,7 +61,9 @@ public sealed class ServicoProdutos(IAppDbContext db, ServicoEstoque estoque, IA
         var p = new Produto
         {
             Sku = sku,
-            Nome = req.Nome.Trim(),
+            Nome = DefinirNome(req),
+            CodigoCor = NormalizarCor(req.CodigoCor),
+            UnidadesPorCaixa = req.UnidadesPorCaixa,
             CategoriaId = categoria.Id,
             CustoAquisicao = req.CustoAquisicao,
             PrecoVenda = req.PrecoVenda,
@@ -74,7 +77,7 @@ public sealed class ServicoProdutos(IAppDbContext db, ServicoEstoque estoque, IA
                 OrigemMovimentacao.AjusteManual, null, JustificativaEstoqueInicial));
         await db.SaveChangesAsync(ct);
         await auditoria.RegistrarAsync("Produto.Criado", nameof(Produto), p.Id.ToString(),
-            valoresNovos: new { p.Sku, p.Nome, p.CategoriaId, p.CustoAquisicao, p.PrecoVenda, p.EstoqueMinimo, req.EstoqueInicial }, ct: ct);
+            valoresNovos: new { p.Sku, p.Nome, p.CodigoCor, p.UnidadesPorCaixa, p.CategoriaId, p.CustoAquisicao, p.PrecoVenda, p.EstoqueMinimo, req.EstoqueInicial }, ct: ct);
         await tx.CommitAsync(ct);
 
         return Mapear(p, categoria.Nome, incluirCusto: true);
@@ -90,9 +93,11 @@ public sealed class ServicoProdutos(IAppDbContext db, ServicoEstoque estoque, IA
             ? await db.Categorias.FirstAsync(c => c.Id == req.CategoriaId, ct)
             : await ObterCategoriaAtivaAsync(req.CategoriaId, ct);
 
-        var antes = new { p.Sku, p.Nome, p.CategoriaId, p.CustoAquisicao, p.PrecoVenda, p.EstoqueMinimo };
+        var antes = new { p.Sku, p.Nome, p.CodigoCor, p.UnidadesPorCaixa, p.CategoriaId, p.CustoAquisicao, p.PrecoVenda, p.EstoqueMinimo };
         p.Sku = sku;
-        p.Nome = req.Nome.Trim();
+        p.Nome = DefinirNome(req);
+        p.CodigoCor = NormalizarCor(req.CodigoCor);
+        p.UnidadesPorCaixa = req.UnidadesPorCaixa;
         p.CategoriaId = categoria.Id;
         p.CustoAquisicao = req.CustoAquisicao;
         p.PrecoVenda = req.PrecoVenda;
@@ -101,7 +106,7 @@ public sealed class ServicoProdutos(IAppDbContext db, ServicoEstoque estoque, IA
 
         await SalvarIgnorandoConcorrenciaDeSaldoAsync(ct);
         await auditoria.RegistrarAsync("Produto.Atualizado", nameof(Produto), p.Id.ToString(), antes,
-            new { p.Sku, p.Nome, p.CategoriaId, p.CustoAquisicao, p.PrecoVenda, p.EstoqueMinimo }, ct);
+            new { p.Sku, p.Nome, p.CodigoCor, p.UnidadesPorCaixa, p.CategoriaId, p.CustoAquisicao, p.PrecoVenda, p.EstoqueMinimo }, ct);
         return Mapear(p, categoria.Nome, incluirCusto: true);
     }
 
@@ -152,13 +157,19 @@ public sealed class ServicoProdutos(IAppDbContext db, ServicoEstoque estoque, IA
     private async Task GarantirSkuUnicoAsync(string sku, Guid? ignorarId, CancellationToken ct)
     {
         if (await db.Produtos.AnyAsync(p => p.Sku == sku && p.Id != ignorarId, ct))
-            throw new ConflitoException($"Já existe um produto com o SKU {sku}.");
+            throw new ConflitoException($"Já existe um produto com o código {sku}.");
     }
 
     private static string NormalizarSku(string sku) => sku.Trim().ToUpperInvariant();
 
+    private static string? NormalizarCor(string? cor) => string.IsNullOrWhiteSpace(cor) ? null : cor.Trim();
+
+    private static string DefinirNome(SalvarProdutoRequest req) =>
+        !string.IsNullOrWhiteSpace(req.Nome) ? req.Nome.Trim()
+        : NormalizarCor(req.CodigoCor) ?? throw new RegraNegocioException("Informe a cor do produto.");
+
     private static ProdutoDto Mapear(Produto p, string categoria, bool incluirCusto) => new(
-        p.Id, p.Sku, p.Nome, p.CategoriaId, categoria,
+        p.Id, p.Sku, p.Nome, p.CodigoCor, p.UnidadesPorCaixa, p.CategoriaId, categoria,
         incluirCusto ? p.CustoAquisicao : null,
         p.PrecoVenda,
         incluirCusto && p.PrecoVenda > 0 ? Math.Round((p.PrecoVenda - p.CustoAquisicao) / p.PrecoVenda * 100, 1) : null,

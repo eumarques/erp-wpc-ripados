@@ -483,6 +483,8 @@ $RECYCLE.BIN/
 
 # Segredos e backups
 .env
+# "Backup*/" (acima) ignoraria os scripts de backup no Windows; reinclui a pasta, mas não os dumps.
+!ops/backup/
 ops/backup/dumps/
 
 

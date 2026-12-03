@@ -1,0 +1,110 @@
+<section class="pagina">
+  <div class="pagina-cabecalho">
+    <div>
+      <h1>Orçamento</h1>
+      <span class="subtitulo">Placas = largura ÷ 0,16 (arredondado para cima) + 10% de acabamento · {{ presilhasPorPlaca }} presilhas por placa</span>
+    </div>
+  </div>
+
+  <div class="grade">
+    <form class="superficie formulario" (submit)="$event.preventDefault()">
+      <mat-form-field>
+        <mat-label>Nome do cliente (opcional)</mat-label>
+        <input matInput name="cliente" [ngModel]="cliente()" (ngModelChange)="cliente.set($event)" autocomplete="off" />
+      </mat-form-field>
+
+      <mat-button-toggle-group class="modo" name="modo" [ngModel]="modo()" (ngModelChange)="modo.set($event)"
+                               aria-label="Como calcular o orçamento">
+        <mat-button-toggle value="parede"><mat-icon>straighten</mat-icon> Pela parede</mat-button-toggle>
+        <mat-button-toggle value="quantidade"><mat-icon>tag</mat-icon> Por quantidade</mat-button-toggle>
+      </mat-button-toggle-group>
+
+      @if (modo() === 'parede') {
+        <div class="linha-campos">
+          <mat-form-field>
+            <mat-label>Largura da parede</mat-label>
+            <input matInput name="largura" type="number" inputmode="decimal" min="0.01" step="0.01"
+                   [ngModel]="larguraM()" (ngModelChange)="larguraM.set($event)" required placeholder="Ex.: 0,60" />
+            <span matTextSuffix>m</span>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>Altura da parede</mat-label>
+            <input matInput name="altura" type="number" inputmode="decimal" min="0.1" step="0.01"
+                   [ngModel]="alturaM()" (ngModelChange)="alturaM.set($event)" required />
+            <span matTextSuffix>m</span>
+          </mat-form-field>
+        </div>
+      } @else {
+        <mat-form-field>
+          <mat-label>Quantidade de placas</mat-label>
+          <input matInput name="quantidade" type="number" inputmode="numeric" min="1" step="1"
+                 [ngModel]="quantidadePlacas()" (ngModelChange)="quantidadePlacas.set($event)" required placeholder="Ex.: 6" />
+          <span matTextSuffix>placas</span>
+        </mat-form-field>
+      }
+
+      <div class="linha-campos">
+        <mat-form-field>
+          <mat-label>Cor da placa (opcional)</mat-label>
+          <mat-select name="placa" [ngModel]="placaId()" (ngModelChange)="escolherPlaca($event)">
+            <mat-option [value]="null">Não informar</mat-option>
+            @for (p of placas(); track p.id) {
+              <mat-option [value]="p.id">{{ p.sku }} · {{ p.codigoCor ?? p.nome }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
+
+      <div class="linha-campos">
+        <mat-form-field>
+          <mat-label>Preço da placa</mat-label>
+          <span matTextPrefix>R$&nbsp;</span>
+          <input matInput name="precoPlaca" type="number" inputmode="decimal" min="0" step="0.01"
+                 [ngModel]="precoPlaca()" (ngModelChange)="precoPlaca.set($event)" />
+        </mat-form-field>
+        @if (comPresilhas()) {
+          <mat-form-field>
+            <mat-label>Preço da presilha</mat-label>
+            <span matTextPrefix>R$&nbsp;</span>
+            <input matInput name="precoPresilha" type="number" inputmode="decimal" min="0" step="0.01"
+                   [ngModel]="precoPresilha()" (ngModelChange)="precoPresilha.set($event)" />
+          </mat-form-field>
+        }
+      </div>
+
+      <mat-slide-toggle class="opcao-presilhas" name="comPresilhas" [ngModel]="comPresilhas()" (ngModelChange)="comPresilhas.set($event)">
+        Precisa de presilhas? {{ comPresilhas() ? '(sim, ' + presilhasPorPlaca + ' por placa)' : '(não — cotar somente as placas)' }}
+      </mat-slide-toggle>
+
+      @if (resultado(); as r) {
+        @if (r.pecasPorPlaca > 1) {
+          <p class="aviso-corte"><mat-icon aria-hidden="true">content_cut</mat-icon>
+            Cada placa rende {{ r.pecasPorPlaca }} peças de {{ alturaM() }} m, sobrando {{ r.sobraPorPlacaCm }} cm por placa
+            ({{ r.pecas }} peças em {{ r.placasInstalacao }} placas).</p>
+        }
+        <dl class="resumo">
+          <div><dt>Placas</dt><dd>{{ r.totalPlacas }}@if (r.placasExtras > 0) { <small class="texto-secundario">({{ r.placasInstalacao }} + {{ r.placasExtras }} de acabamento)</small> }</dd></div>
+          <div><dt>Presilhas</dt><dd>{{ r.totalPresilhas || '—' }}</dd></div>
+          <div class="total"><dt>Total</dt><dd>{{ r.total | currency }}</dd></div>
+        </dl>
+      }
+      <button mat-button type="button" (click)="limpar()"><mat-icon>restart_alt</mat-icon> Novo orçamento</button>
+    </form>
+
+    <section class="superficie previa" aria-labelledby="titulo-previa">
+      <h2 id="titulo-previa">Mensagem para o cliente</h2>
+      @if (resultado()) {
+        <pre aria-live="polite">{{ texto() }}</pre>
+        <div class="acoes">
+          <button mat-flat-button type="button" (click)="copiar()"><mat-icon>content_copy</mat-icon> Copiar</button>
+          <button mat-stroked-button type="button" (click)="whatsapp()"><mat-icon>send</mat-icon> Enviar no WhatsApp</button>
+          <a mat-stroked-button routerLink="/frete" [queryParams]="{ valor: resultado()?.total, pecas: resultado()?.totalPlacas }"><mat-icon>local_shipping</mat-icon> Calcular frete</a>
+        </div>
+      } @else {
+        <p class="texto-secundario vazio">
+          {{ modo() === 'parede' ? 'Informe a largura e a altura da parede para calcular.' : 'Informe a quantidade de placas.' }}
+        </p>
+      }
+    </section>
+  </div>
+</section>

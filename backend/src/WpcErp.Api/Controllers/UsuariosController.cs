@@ -47,6 +47,7 @@ public sealed class UsuariosController(
             UserName = req.Usuario.Trim(),
             Email = string.IsNullOrWhiteSpace(req.Email) ? null : req.Email.Trim(),
             NomeCompleto = req.NomeCompleto.Trim(),
+            ComissaoPercentual = Math.Round(req.ComissaoPercentual, 2),
             DeveTrocarSenha = true,
             CriadoEm = relogio.GetUtcNow().UtcDateTime,
         };
@@ -63,7 +64,7 @@ public sealed class UsuariosController(
             if (!r.Succeeded) return ErroIdentity(r);
         }
         await auditoria.RegistrarAsync("Usuario.Criado", "Usuario", u.Id.ToString(),
-            valoresNovos: new { u.UserName, u.NomeCompleto, u.Email, req.Perfil, permissoes });
+            valoresNovos: new { u.UserName, u.NomeCompleto, u.Email, req.Perfil, u.ComissaoPercentual, permissoes });
         await tx.CommitAsync();
 
         return CreatedAtAction(nameof(Listar), Mapear(u, req.Perfil == Perfis.Administrador,
@@ -87,7 +88,7 @@ public sealed class UsuariosController(
 
         var antes = new
         {
-            u.NomeCompleto, u.Email, u.Ativo, Perfil = eraAdmin ? Perfis.Administrador : Perfis.Vendedor,
+            u.NomeCompleto, u.Email, u.Ativo, u.ComissaoPercentual, Perfil = eraAdmin ? Perfis.Administrador : Perfis.Vendedor,
             Permissoes = (await users.GetClaimsAsync(u)).Where(c => c.Type == Permissoes.TipoClaim).Select(c => c.Value).Order().ToList(),
         };
 
@@ -95,6 +96,7 @@ public sealed class UsuariosController(
         u.NomeCompleto = req.NomeCompleto.Trim();
         u.Email = string.IsNullOrWhiteSpace(req.Email) ? null : req.Email.Trim();
         u.Ativo = req.Ativo;
+        u.ComissaoPercentual = Math.Round(req.ComissaoPercentual, 2);
         var r = await users.UpdateAsync(u);
         if (!r.Succeeded) return ErroIdentity(r);
 
@@ -112,7 +114,7 @@ public sealed class UsuariosController(
 
         await users.UpdateSecurityStampAsync(u); // força renovação/encerramento da sessão do usuário
         await auditoria.RegistrarAsync("Usuario.Atualizado", "Usuario", u.Id.ToString(), antes,
-            new { u.NomeCompleto, u.Email, u.Ativo, req.Perfil, permissoes });
+            new { u.NomeCompleto, u.Email, u.Ativo, u.ComissaoPercentual, req.Perfil, permissoes });
         await tx.CommitAsync();
 
         return Mapear(u, seraAdmin, seraAdmin ? Permissoes.Todas : permissoes);
@@ -183,7 +185,8 @@ public sealed class UsuariosController(
 
     private static UsuarioResponse Mapear(Usuario u, bool admin, IReadOnlyList<string> permissoes) =>
         new(u.Id, u.NomeCompleto, u.UserName!, u.Email, admin ? Perfis.Administrador : Perfis.Vendedor, u.Ativo,
-            u.TwoFactorEnabled, u.LockoutEnd > DateTimeOffset.UtcNow ? u.LockoutEnd : null, u.UltimoAcessoEm, permissoes);
+            u.TwoFactorEnabled, u.LockoutEnd > DateTimeOffset.UtcNow ? u.LockoutEnd : null, u.UltimoAcessoEm, permissoes,
+            u.ComissaoPercentual);
 
     private ObjectResult ErroIdentity(IdentityResult r) =>
         Problem(string.Join(" ", r.Errors.Select(e => e.Description)), statusCode: 400);

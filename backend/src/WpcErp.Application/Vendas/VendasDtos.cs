@@ -35,7 +35,7 @@ public sealed record SimulacaoVendaDto(
     decimal Subtotal, decimal DescontoManual, decimal DescontoPix, decimal Total, decimal TotalSePix,
     decimal TotalRecebido, decimal Restante, decimal Troco, decimal TotalTaxas,
     IReadOnlyList<ItemSimuladoDto> Itens, IReadOnlyList<PagamentoDto> Pagamentos,
-    IReadOnlyList<string> Pendencias, IReadOnlyList<string> Avisos);
+    IReadOnlyList<string> Pendencias, IReadOnlyList<string> Avisos, decimal Acrescimo);
 
 public sealed record VendaResumoDto(
     Guid Id, long Numero, DateTime Data, string? ClienteNome, Guid VendedorId, string? VendedorNome, StatusVenda Status,
@@ -48,7 +48,7 @@ public sealed record VendaDetalheDto(
     Guid Id, long Numero, DateTime Data, Guid? ClienteId, string? ClienteNome, string? ClienteDocumento,
     Guid VendedorId, string? VendedorNome, StatusVenda Status, decimal Subtotal, decimal Desconto, decimal DescontoPix,
     decimal Total, decimal TotalTaxas, string? Observacao, DateTime? CanceladaEm, string? CanceladaPorNome,
-    string? MotivoCancelamento, IReadOnlyList<VendaItemDto> Itens, IReadOnlyList<PagamentoDto> Pagamentos);
+    string? MotivoCancelamento, IReadOnlyList<VendaItemDto> Itens, IReadOnlyList<PagamentoDto> Pagamentos, decimal Acrescimo);
 
 public sealed record FiltroVendas(
     long? Numero = null, StatusVenda? Status = null, FormaPagamento? Forma = null, Guid? VendedorId = null, Guid? ClienteId = null,

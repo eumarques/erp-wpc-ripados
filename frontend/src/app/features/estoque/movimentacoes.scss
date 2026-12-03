@@ -11,3 +11,7 @@ table { min-width: 960px; }
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Data compacta: fonte menor e coluna estreita. */
+.mat-column-data { width: 1%; }
+td.data { font-size: 0.8125rem; color: var(--mat-sys-on-surface-variant); }

@@ -1,0 +1,95 @@
+<section class="pagina">
+  <div class="pagina-cabecalho">
+    <div>
+      <h1>Vendedores</h1>
+      <span class="subtitulo">Cada vendedor entra com o próprio login; as vendas e a comissão ficam no nome dele.</span>
+    </div>
+    <button mat-flat-button type="button" (click)="novo()"><mat-icon>person_add</mat-icon> Novo vendedor</button>
+  </div>
+
+  @if (podeVerVendas) {
+    <div class="filtros">
+      <mat-form-field subscriptSizing="dynamic" class="periodo">
+        <mat-label>Período das vendas</mat-label>
+        <mat-date-range-input [rangePicker]="periodo">
+          <input matStartDate [(ngModel)]="de" (dateChange)="carregar()" placeholder="Início" />
+          <input matEndDate [(ngModel)]="ate" (dateChange)="carregar()" placeholder="Fim" />
+        </mat-date-range-input>
+        <mat-datepicker-toggle matIconSuffix [for]="periodo" />
+        <mat-date-range-picker #periodo />
+      </mat-form-field>
+    </div>
+  }
+
+  <div class="tabela-container">
+    @if (carregando()) { <mat-progress-bar mode="indeterminate" /> }
+    <table mat-table [dataSource]="vendedores()">
+      <ng-container matColumnDef="nome">
+        <th mat-header-cell *matHeaderCellDef>Nome</th>
+        <td mat-cell *matCellDef="let v">{{ v.nomeCompleto }}</td>
+        <td mat-footer-cell *matFooterCellDef>Total</td>
+      </ng-container>
+      <ng-container matColumnDef="login">
+        <th mat-header-cell *matHeaderCellDef>Login</th>
+        <td mat-cell *matCellDef="let v"><code>{{ v.usuario }}</code></td>
+        <td mat-footer-cell *matFooterCellDef></td>
+      </ng-container>
+      <ng-container matColumnDef="comissaoPercentual">
+        <th mat-header-cell *matHeaderCellDef class="numero">Comissão</th>
+        <td mat-cell *matCellDef="let v" class="numero">{{ v.comissaoPercentual ? (v.comissaoPercentual | number: '1.0-2') + '%' : '—' }}</td>
+        <td mat-footer-cell *matFooterCellDef></td>
+      </ng-container>
+      <ng-container matColumnDef="vendas">
+        <th mat-header-cell *matHeaderCellDef class="numero">Vendas</th>
+        <td mat-cell *matCellDef="let v" class="numero">{{ v.vendas }}</td>
+        <td mat-footer-cell *matFooterCellDef class="numero">{{ totais().vendas }}</td>
+      </ng-container>
+      <ng-container matColumnDef="totalVendido">
+        <th mat-header-cell *matHeaderCellDef class="numero">Total vendido</th>
+        <td mat-cell *matCellDef="let v" class="numero">{{ v.totalVendido | currency }}</td>
+        <td mat-footer-cell *matFooterCellDef class="numero">{{ totais().totalVendido | currency }}</td>
+      </ng-container>
+      <ng-container matColumnDef="comissao">
+        <th mat-header-cell *matHeaderCellDef class="numero">Comissão a pagar</th>
+        <td mat-cell *matCellDef="let v" class="numero"><strong>{{ v.comissao | currency }}</strong></td>
+        <td mat-footer-cell *matFooterCellDef class="numero"><strong>{{ totais().comissao | currency }}</strong></td>
+      </ng-container>
+      <ng-container matColumnDef="situacao">
+        <th mat-header-cell *matHeaderCellDef>Situação</th>
+        <td mat-cell *matCellDef="let v">
+          <span class="selo" [class.sucesso]="v.ativo" [class.marcador]="!v.ativo">{{ v.ativo ? 'Ativo' : 'Inativo' }}</span>
+          @if (v.bloqueadoAte) { <span class="selo alerta">Bloqueado</span> }
+        </td>
+        <td mat-footer-cell *matFooterCellDef></td>
+      </ng-container>
+      <ng-container matColumnDef="acoes">
+        <th mat-header-cell *matHeaderCellDef><span class="cdk-visually-hidden">Ações</span></th>
+        <td mat-cell *matCellDef="let v" class="acoes">
+          <button mat-icon-button type="button" [matMenuTriggerFor]="menu" [attr.aria-label]="'Ações de ' + v.nomeCompleto">
+            <mat-icon>more_vert</mat-icon>
+          </button>
+          <mat-menu #menu="matMenu">
+            <button mat-menu-item type="button" (click)="editar(v)"><mat-icon>edit</mat-icon> Editar (comissão, ativo)</button>
+            <button mat-menu-item type="button" (click)="redefinirSenha(v)"><mat-icon>key</mat-icon> Redefinir senha</button>
+          </mat-menu>
+        </td>
+        <td mat-footer-cell *matFooterCellDef></td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="colunas"></tr>
+      <tr mat-row *matRowDef="let v; columns: colunas" [class.linha-inativa]="!v.ativo"></tr>
+      <tr mat-footer-row *matFooterRowDef="colunas" [class.oculto]="!podeVerVendas || !vendedores().length"></tr>
+      <tr class="mat-row" *matNoDataRow>
+        <td class="mat-cell estado-vazio" [attr.colspan]="colunas.length">
+          @if (carregando()) {
+            Carregando…
+          } @else {
+            <mat-icon aria-hidden="true">badge</mat-icon>
+            <p>Nenhum vendedor cadastrado.</p>
+            <button mat-stroked-button type="button" (click)="novo()"><mat-icon>person_add</mat-icon> Cadastrar o primeiro</button>
+          }
+        </td>
+      </tr>
+    </table>
+  </div>
+</section>

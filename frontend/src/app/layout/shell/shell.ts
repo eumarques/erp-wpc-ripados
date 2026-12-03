@@ -31,6 +31,8 @@ export const MENU: SecaoMenu[] = [
     titulo: 'Operação',
     itens: [
       { rotulo: 'PDV', icone: 'point_of_sale', rota: '/pdv', permissao: Permissao.VendasRealizar, descricao: 'Registrar vendas no balcão' },
+      { rotulo: 'Orçamento', icone: 'request_quote', rota: '/orcamento', permissao: Permissao.VendasRealizar, descricao: 'Calcular placas e presilhas para o cliente' },
+      { rotulo: 'Frete', icone: 'local_shipping', rota: '/frete', permissao: Permissao.VendasRealizar, descricao: 'Cotação de frete para a transportadora' },
       { rotulo: 'Vendas', icone: 'receipt_long', rota: '/vendas', permissao: Permissao.VendasVisualizar, descricao: 'Histórico, comprovantes e cancelamentos' },
       { rotulo: 'Compras', icone: 'inventory', rota: '/compras', permissao: Permissao.ComprasGerenciar, descricao: 'Entrada de mercadorias e custos' },
     ],
@@ -57,6 +59,7 @@ export const MENU: SecaoMenu[] = [
   {
     titulo: 'Administração',
     itens: [
+      { rotulo: 'Vendedores', icone: 'badge', rota: '/vendedores', permissao: Permissao.UsuariosGerenciar, descricao: 'Logins, comissões e vendas por vendedor' },
       { rotulo: 'Usuários', icone: 'manage_accounts', rota: '/usuarios', permissao: Permissao.UsuariosGerenciar, descricao: 'Acessos e permissões' },
       { rotulo: 'Configurações', icone: 'settings', rota: '/configuracoes', permissao: Permissao.ConfiguracoesGerenciar, descricao: 'Desconto PIX, taxas e empresa' },
       { rotulo: 'Auditoria', icone: 'policy', rota: '/auditoria', permissao: Permissao.AuditoriaVisualizar, descricao: 'Histórico de alterações' },

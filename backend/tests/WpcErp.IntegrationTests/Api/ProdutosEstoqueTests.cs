@@ -62,6 +62,47 @@ public sealed class ProdutosEstoqueTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Produto_sem_nome_usa_a_cor_como_nome_e_guarda_unidades_por_caixa()
+    {
+        using var c = await GerenteAsync();
+        var categoria = await CriarCategoriaAsync(c);
+        var cor = "Branco Polar " + Unico("");
+        var sku = Unico("COR-");
+        var r = await c.PostAsync("/api/produtos", new
+        {
+            sku, codigoCor = $"  {cor} ", unidadesPorCaixa = 16, categoriaId = categoria,
+            custoAquisicao = 0m, precoVenda = 69.90m, estoqueMinimo = 0, estoqueInicial = 160,
+        });
+        Assert.Equal(HttpStatusCode.Created, r.StatusCode);
+        var produto = await Json(r);
+        Assert.Equal(cor, produto.GetProperty("codigoCor").GetString());
+        Assert.Equal(cor, produto.GetProperty("nome").GetString());
+        Assert.Equal(16, produto.GetProperty("unidadesPorCaixa").GetInt32());
+        Assert.Equal(160, produto.GetProperty("quantidadeEstoque").GetInt32());
+
+        var busca = await Json(await c.Http.GetAsync($"/api/produtos?busca={Uri.EscapeDataString(cor.ToLowerInvariant())}"));
+        Assert.Equal(sku, Assert.Single(busca.GetProperty("itens").EnumerateArray()).GetProperty("sku").GetString());
+
+        // Edição trocando a cor: o nome acompanha; caixa removida.
+        var id = produto.GetProperty("id").GetGuid();
+        var edicao = await c.PutAsync($"/api/produtos/{id}", new
+        {
+            sku, codigoCor = "Imbuia", categoriaId = categoria, custoAquisicao = 0m, precoVenda = 69.90m, estoqueMinimo = 0,
+        });
+        edicao.EnsureSuccessStatusCode();
+        var editado = await Json(edicao);
+        Assert.Equal("Imbuia", editado.GetProperty("nome").GetString());
+        Assert.Equal(JsonValueKind.Null, editado.GetProperty("unidadesPorCaixa").ValueKind);
+
+        // Sem nome e sem cor: rejeitado.
+        var semCor = await c.PostAsync("/api/produtos", new
+        {
+            sku = Unico("SEM-"), categoriaId = categoria, custoAquisicao = 0m, precoVenda = 1m, estoqueMinimo = 0,
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, semCor.StatusCode);
+    }
+
+    [Fact]
     public async Task Sku_duplicado_retorna_409_mesmo_com_caixa_diferente()
     {
         using var c = await GerenteAsync();

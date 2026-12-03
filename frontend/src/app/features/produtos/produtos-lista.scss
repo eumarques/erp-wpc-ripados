@@ -2,7 +2,6 @@ table { min-width: 860px; }
 
 .nome { font-weight: 500; }
 
-.negativa { color: var(--mat-sys-error); }
 
 .estoque {
   display: inline-flex;
@@ -17,3 +16,5 @@ table { min-width: 860px; }
 
 .acoes { text-align: right; width: 56px; }
 .linha-inativa td { color: var(--mat-sys-on-surface-variant); }
+
+.caixas { font-size: 0.75rem; white-space: nowrap; }

@@ -18,13 +18,18 @@ import { Subject, catchError, debounceTime, firstValueFrom, of, switchMap, tap }
 import { SessaoService } from '../../../core/auth/sessao.service';
 import { Permissao } from '../../../core/auth/permissoes';
 import { mensagemErro } from '../../../core/http/erros';
-import { Produto, ProdutosService } from '../../produtos/produtos.service';
+import { Produto, ProdutosService, descreverEmCaixas } from '../../produtos/produtos.service';
 import {
   FormaPagamento, ICONE_FORMA, ParametrosVenda, ROTULO_FORMA, Simulacao, VendaRequest, VendasService,
 } from '../vendas.service';
 import { VendaConcluidaDialogo } from './venda-concluida-dialogo';
 import { CadastrosService, ClienteResumo } from '../../cadastros/cadastros.service';
 import { ClienteDialogo } from '../../cadastros/cliente-dialogo';
+import { CODIGO_PRESILHA, PRESILHAS_POR_PLACA } from '../../orcamento/calculo-orcamento';
+import { filtrarProdutos } from './filtro-produtos';
+
+/** Máximo da API por página: até isso, o catálogo inteiro fica em memória no PDV. */
+const TAMANHO_CATALOGO = 100;
 import { FinanceiroService } from '../../financeiro/financeiro.service';
 import { RouterLink } from '@angular/router';
 
@@ -46,6 +51,7 @@ const arredondar = (v: number) => Math.round((v + Number.EPSILON) * 100) / 100;
   host: { '(document:keydown)': 'atalho($event)' },
 })
 export class Pdv implements OnInit {
+  protected readonly emCaixas = descreverEmCaixas;
   private readonly produtosServico = inject(ProdutosService);
   private readonly vendas = inject(VendasService);
   private readonly dialogo = inject(MatDialog);
@@ -64,6 +70,9 @@ export class Pdv implements OnInit {
   protected readonly parametros = signal<ParametrosVenda | null>(null);
   protected readonly carrinho = signal<LinhaCarrinho[]>([]);
   protected readonly pagamentos = signal<LinhaPagamento[]>([]);
+  /** Regra da loja: uma forma de pagamento por venda; desconto manual só no PIX. */
+  protected readonly formaEscolhida = computed(() => this.pagamentos()[0]?.forma ?? null);
+  protected readonly descontoLiberado = computed(() => this.formaEscolhida() === 'Pix');
   protected readonly simulacao = signal<Simulacao | null>(null);
   protected readonly simulando = signal(false);
   protected readonly finalizando = signal(false);
@@ -97,6 +106,21 @@ export class Pdv implements OnInit {
       .map(n => ({ n, taxa: p.taxas.find(t => t.forma === 'Credito' && t.parcelas === n)?.percentual ?? null }));
   });
 
+  /** Opções do crédito com total e valor de cada parcela (mesma conta do backend: acréscimo sobre o valor dos produtos). */
+  protected readonly opcoesParcelas = computed(() => {
+    const s = this.simulacao();
+    const base = s ? s.subtotal - s.descontoManual : this.subtotalLocal();
+    return this.parcelasCredito().map(o => {
+      if (o.taxa === null) return { ...o, total: null, parcela: null };
+      const total = arredondar(base + arredondar(base * o.taxa / 100));
+      return { ...o, total, parcela: total / o.n };
+    });
+  });
+
+  protected opcaoParcela(n: number) {
+    return this.opcoesParcelas().find(o => o.n === n);
+  }
+
   protected readonly podeFinalizar = computed(() => {
     const s = this.simulacao();
     return !!s && this.carrinho().length > 0 && s.pendencias.length === 0 && !this.simulando() && !this.finalizando()
@@ -108,9 +132,12 @@ export class Pdv implements OnInit {
 
   constructor() {
     this.busca$.pipe(
-      debounceTime(250),
+      debounceTime(150),
       switchMap(texto => texto.trim().length < 2 ? of(null)
-        : this.produtosServico.listar({ busca: texto.trim(), ativo: true, tamanho: 8 }).pipe(catchError(() => of(null)))),
+        : this.produtosServico.listar({ busca: texto.trim(), ativo: true, tamanho: 8 }).pipe(catchError(e => {
+            this.snack.open(`Erro ao buscar produtos: ${mensagemErro(e)}`, 'OK', { duration: 8000 });
+            return of(null);
+          }))),
       takeUntilDestroyed(),
     ).subscribe(r => this.sugestoes.set(r?.itens ?? []));
 
@@ -138,6 +165,7 @@ export class Pdv implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
+    void this.carregarCatalogo();
     try {
       this.parametros.set(await firstValueFrom(this.vendas.parametros()));
     } catch (e) {
@@ -161,16 +189,52 @@ export class Pdv implements OnInit {
 
   // ---------- Produtos ----------
 
-  protected aoDigitar(texto: string): void { this.busca$.next(texto); }
+  /**
+   * Ao escolher uma sugestão, o autocomplete grava o próprio Produto no ngModel (não um texto).
+   * Só textos seguem para a busca; antes, o objeto quebrava o fluxo e as buscas seguintes paravam.
+   */
+  protected aoDigitar(texto: unknown): void {
+    if (typeof texto !== 'string') return;
+    const catalogo = this.catalogo();
+    // Catálogo em memória: resultado na hora, a cada tecla, sem esperar a API.
+    if (catalogo) this.sugestoes.set(filtrarProdutos(catalogo, texto));
+    else this.busca$.next(texto);
+  }
+
+  /**
+   * Produtos ativos ficam em memória para a busca ser instantânea (a loja tem poucos itens).
+   * Recarregado ao abrir o PDV e após cada venda (estoque exibido nas sugestões). Acima de uma página, volta a buscar na API.
+   */
+  private readonly catalogo = signal<Produto[] | null>(null);
+  private async carregarCatalogo(): Promise<void> {
+    try {
+      const r = await firstValueFrom(this.produtosServico.listar({ ativo: true, tamanho: TAMANHO_CATALOGO, ordenar: 'Nome' }));
+      this.catalogo.set(r.total <= r.itens.length ? r.itens : null);
+    } catch {
+      this.catalogo.set(null); // segue buscando pela API
+    }
+  }
 
   /** Enter: adiciona pelo SKU exato (leitor de código de barras) ou a única sugestão. */
   protected async aoConfirmarBusca(): Promise<void> {
-    const texto = this.busca.trim();
+    const texto = typeof this.busca === 'string' ? this.busca.trim() : '';
     if (!texto) return;
-    const r = await firstValueFrom(this.produtosServico.listar({ busca: texto, ativo: true, tamanho: 8 }));
-    const exato = r.itens.find(p => p.sku.toUpperCase() === texto.toUpperCase()) ?? (r.itens.length === 1 ? r.itens[0] : null);
+    let itens: Produto[];
+    const catalogo = this.catalogo();
+    if (catalogo) {
+      itens = filtrarProdutos(catalogo, texto);
+    } else {
+      try {
+        itens = (await firstValueFrom(this.produtosServico.listar({ busca: texto, ativo: true, tamanho: 8 }))).itens;
+      } catch (e) {
+        this.snack.open(`Erro ao buscar produtos: ${mensagemErro(e)}`, 'OK', { duration: 8000 });
+        return;
+      }
+    }
+    if (itens.length === 0) this.snack.open(`Nenhum produto encontrado para "${texto}".`, 'OK', { duration: 4000 });
+    const exato = itens.find(p => p.sku.toUpperCase() === texto.toUpperCase()) ?? (itens.length === 1 ? itens[0] : null);
     if (exato) this.adicionar(exato);
-    else this.sugestoes.set(r.itens);
+    else this.sugestoes.set(itens);
   }
 
   protected aoSelecionar(e: MatAutocompleteSelectedEvent): void {
@@ -182,13 +246,34 @@ export class Pdv implements OnInit {
   private adicionar(p: Produto): void {
     const linhas = this.carrinho();
     const existente = linhas.find(l => l.produto.id === p.id);
+    // Presilha nova já entra com 4 por placa do carrinho (ou 4, se ainda não houver placas).
+    const inicial = this.ehPresilha(p) ? Math.max(1, this.placasNoCarrinho()) * PRESILHAS_POR_PLACA : 1;
     this.carrinho.set(existente
       ? linhas.map(l => (l === existente ? { ...l, quantidade: l.quantidade + 1 } : l))
-      : [...linhas, { produto: p, quantidade: 1 }]);
+      : [...linhas, { produto: p, quantidade: inicial }]);
     this.busca = '';
     this.sugestoes.set([]);
     this.alterou();
     this.focarBusca();
+  }
+
+  /** Soma uma caixa fechada (peças por caixa do produto) à linha. */
+  protected adicionarCaixa(linha: LinhaCarrinho): void {
+    if (linha.produto.unidadesPorCaixa) this.alterarQuantidade(linha, linha.quantidade + linha.produto.unidadesPorCaixa);
+  }
+
+  protected readonly presilhasPorPeca = PRESILHAS_POR_PLACA;
+  protected ehPresilha(p: Produto): boolean { return p.sku.toUpperCase() === CODIGO_PRESILHA; }
+  /** Total de placas (tudo que não é presilha) no carrinho. */
+  protected placasNoCarrinho(): number {
+    return this.carrinho().filter(l => !this.ehPresilha(l.produto)).reduce((s, l) => s + l.quantidade, 0);
+  }
+  /** Peças que a quantidade atual de presilhas atende (4 por peça). */
+  protected pecasDaPresilha(linha: LinhaCarrinho): number { return Math.floor(linha.quantidade / PRESILHAS_POR_PLACA); }
+  /** Informa o número de peças: quantidade de presilhas = peças × 4. */
+  protected presilhasParaPecas(linha: LinhaCarrinho, pecas: number): void {
+    const n = Math.floor(Number(pecas));
+    if (n > 0) this.alterarQuantidade(linha, n * PRESILHAS_POR_PLACA);
   }
 
   protected alterarQuantidade(linha: LinhaCarrinho, quantidade: number): void {
@@ -207,7 +292,9 @@ export class Pdv implements OnInit {
     return this.simulacao()?.itens.find(i => i.produtoId === produtoId);
   }
 
-  protected digitouCliente(t: string): void { this.buscaCliente$.next(t); }
+  protected digitouCliente(t: unknown): void {
+    if (typeof t === 'string') this.buscaCliente$.next(t);
+  }
 
   protected selecionarCliente(e: MatAutocompleteSelectedEvent): void {
     const c = e.option.value as ClienteResumo;
@@ -225,19 +312,20 @@ export class Pdv implements OnInit {
   // ---------- Desconto ----------
 
   protected descontoEmReais(): number {
+    if (!this.descontoLiberado()) return 0;
     const v = Math.max(0, Number(this.descontoValor) || 0);
     return this.descontoModo === 'percentual' ? arredondar(this.subtotalLocal() * v / 100) : arredondar(v);
   }
 
   // ---------- Pagamentos ----------
 
+  /** Escolhe a forma de pagamento (substitui a anterior: a venda aceita uma só). */
   protected adicionarPagamento(forma: FormaPagamento): void {
     const s = this.simulacao();
-    const lista = this.pagamentos();
-    const sozinhoPix = forma === 'Pix' && lista.length === 0;
-    const restante = s ? (lista.length === 0 ? s.total : s.restante) : 0;
-    const valor = sozinhoPix && s ? s.totalSePix : restante;
-    this.pagamentos.set([...lista, { id: this.proximoId++, forma, valor: arredondar(valor), parcelas: 1, automatico: lista.length === 0 }]);
+    if (forma !== 'Pix') this.descontoValor = 0; // desconto manual só vale no PIX
+    // Valor sugerido: total já com o desconto PIX quando for PIX; o desconto manual é recalculado na simulação.
+    const valor = s ? (forma === 'Pix' ? s.totalSePix : s.subtotal) : 0;
+    this.pagamentos.set([{ id: this.proximoId++, forma, valor: arredondar(Math.max(0, valor)), parcelas: 1, automatico: true }]);
     this.alterou();
   }
 
@@ -280,6 +368,7 @@ export class Pdv implements OnInit {
       const venda = await firstValueFrom(this.vendas.registrar(this.montarRequisicao()));
       const troco = this.simulacao()?.troco ?? 0;
       this.limpar();
+      void this.carregarCatalogo(); // estoque mudou com a venda
       this.dialogo.open(VendaConcluidaDialogo, { data: { venda, troco }, width: '420px', maxWidth: '95vw' })
         .afterClosed().subscribe(() => this.focarBusca());
     } catch (e) {

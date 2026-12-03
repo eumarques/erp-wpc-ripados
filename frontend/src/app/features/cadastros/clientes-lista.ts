@@ -21,12 +21,13 @@ import { mensagemErro } from '../../core/http/erros';
 import { ConfirmarDialogo } from '../../shared/confirmar-dialogo';
 import { CadastrosService, ClienteResumo } from './cadastros.service';
 import { ClienteDialogo } from './cliente-dialogo';
+import { PedirDadosCliente } from '../../shared/pedir-dados-cliente';
 
 @Component({
   selector: 'app-clientes-lista',
   imports: [
     FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatMenuModule, MatPaginatorModule,
-    MatProgressBarModule, MatSelectModule, MatTableModule, TelefonePipe,
+    MatProgressBarModule, MatSelectModule, MatTableModule, TelefonePipe, PedirDadosCliente,
   ],
   templateUrl: './clientes-lista.html',
   styles: `table { min-width: 820px; } .acoes { text-align: right; width: 56px; } .nome { font-weight: 500; }

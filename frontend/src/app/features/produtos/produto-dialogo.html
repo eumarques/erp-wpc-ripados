@@ -3,9 +3,9 @@
   <form [formGroup]="form" id="form-produto" (ngSubmit)="salvar()">
     <div class="linha-campos">
       <mat-form-field>
-        <mat-label>SKU / código</mat-label>
+        <mat-label>Código</mat-label>
         <input matInput formControlName="sku" autocapitalize="characters" autocomplete="off" required />
-        <mat-error>Informe o SKU (letras, números e . _ - /).</mat-error>
+        <mat-error>Informe o código (letras, números e . _ - /).</mat-error>
       </mat-form-field>
       <mat-form-field>
         <mat-label>Categoria</mat-label>
@@ -16,11 +16,20 @@
         <mat-error>Selecione a categoria.</mat-error>
       </mat-form-field>
     </div>
-    <mat-form-field class="campo-largo">
-      <mat-label>Nome</mat-label>
-      <input matInput formControlName="nome" required />
-      <mat-error>Informe o nome.</mat-error>
-    </mat-form-field>
+    <div class="linha-campos">
+      <mat-form-field>
+        <mat-label>Cor</mat-label>
+        <input matInput formControlName="codigoCor" autocomplete="off" [required]="!nomeProprio" placeholder="Ex.: Branco Polar" />
+        @if (nomeProprio) { <mat-hint>Nome mantido: {{ nomeProprio }}</mat-hint> }
+        <mat-error>Informe a cor (até 50 caracteres).</mat-error>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Peças por caixa</mat-label>
+        <input matInput type="number" inputmode="numeric" min="1" step="1" formControlName="unidadesPorCaixa" />
+        <mat-hint>Opcional. Permite vender a caixa fechada.</mat-hint>
+        <mat-error>Número inteiro de 1 a 10.000.</mat-error>
+      </mat-form-field>
+    </div>
     <div class="linha-campos">
       <mat-form-field>
         <mat-label>Custo de aquisição</mat-label>
@@ -35,10 +44,9 @@
         <mat-error>Valor inválido.</mat-error>
       </mat-form-field>
     </div>
-    @if (margem() !== null) {
-      <p class="margem texto-secundario">
+    @if (temPreco()) {
+      <p class="lucro texto-secundario">
         Lucro bruto por unidade: <strong [class.negativa]="lucro() < 0">{{ lucro() | currency }}</strong>
-        · margem <strong [class.negativa]="margem()! < 0">{{ margem() | number: '1.1-1' }}%</strong>
       </p>
     }
     <div class="linha-campos">

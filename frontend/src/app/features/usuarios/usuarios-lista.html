@@ -30,6 +30,10 @@
         <th mat-header-cell *matHeaderCellDef mat-sort-header>Perfil</th>
         <td mat-cell *matCellDef="let u">{{ u.perfil }}</td>
       </ng-container>
+      <ng-container matColumnDef="comissao">
+        <th mat-header-cell *matHeaderCellDef class="numero">Comissão</th>
+        <td mat-cell *matCellDef="let u" class="numero">{{ u.comissaoPercentual ? (u.comissaoPercentual | number: '1.0-2') + '%' : '—' }}</td>
+      </ng-container>
       <ng-container matColumnDef="situacao">
         <th mat-header-cell *matHeaderCellDef>Situação</th>
         <td mat-cell *matCellDef="let u">

@@ -25,6 +25,9 @@ internal sealed class VendaMapeamento : IEntityTypeConfiguration<Venda>
 {
     public void Configure(EntityTypeBuilder<Venda> b)
     {
+        b.Property(x => x.ComissaoPercentual).HasPrecision(5, 2);
+        b.ToTable(t => t.HasCheckConstraint("CK_Vendas_Comissao", "\"ComissaoPercentual\" BETWEEN 0 AND 100 AND \"ComissaoValor\" >= 0"));
+        b.HasIndex(x => new { x.VendedorId, x.Data });
         b.Property(x => x.Numero).UseIdentityAlwaysColumn();
         b.HasIndex(x => x.Numero).IsUnique();
         b.HasIndex(x => new { x.Status, x.Data });
@@ -42,7 +45,8 @@ internal sealed class VendaMapeamento : IEntityTypeConfiguration<Venda>
         {
             t.HasCheckConstraint("CK_Vendas_Valores",
                 "\"Subtotal\" >= 0 AND \"Desconto\" >= 0 AND \"Total\" >= 0 AND \"Desconto\" <= \"Subtotal\" " +
-                "AND \"DescontoPix\" >= 0 AND \"DescontoPix\" <= \"Desconto\" AND \"Total\" = \"Subtotal\" - \"Desconto\"");
+                "AND \"DescontoPix\" >= 0 AND \"DescontoPix\" <= \"Desconto\" AND \"Acrescimo\" >= 0 " +
+                "AND \"Total\" = \"Subtotal\" - \"Desconto\" + \"Acrescimo\"");
             t.HasCheckConstraint("CK_Vendas_Cancelamento",
                 "\"Status\" <> 2 OR (\"CanceladaEm\" IS NOT NULL AND \"MotivoCancelamento\" IS NOT NULL)");
         });
@@ -100,5 +104,14 @@ internal sealed class CompraItemMapeamento : IEntityTypeConfiguration<CompraItem
         b.ToTable("CompraItens", t => t.HasCheckConstraint("CK_CompraItens_Valores",
             "\"Quantidade\" > 0 AND \"CustoUnitario\" >= 0 AND \"Total\" >= 0"));
         b.HasOne(x => x.Produto).WithMany().HasForeignKey(x => x.ProdutoId);
+    }
+}
+
+internal sealed class UsuarioMapeamento : IEntityTypeConfiguration<Usuario>
+{
+    public void Configure(EntityTypeBuilder<Usuario> b)
+    {
+        b.Property(x => x.ComissaoPercentual).HasPrecision(5, 2);
+        b.ToTable(t => t.HasCheckConstraint("CK_AspNetUsers_Comissao", "\"ComissaoPercentual\" BETWEEN 0 AND 100"));
     }
 }

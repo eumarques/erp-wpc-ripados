@@ -1,5 +1,5 @@
 import { Component, OnInit, effect, inject, signal, viewChild } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatDialog } from '@angular/material/dialog';
@@ -24,7 +24,7 @@ import { ConfirmarDialogo, ConfirmarDialogoDados } from '../../shared/confirmar-
 @Component({
   selector: 'app-usuarios-lista',
   imports: [
-    DatePipe, MatButtonModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatMenuModule,
+    DatePipe, DecimalPipe, MatButtonModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatMenuModule,
     MatPaginatorModule, MatProgressBarModule, MatSortModule, MatTableModule, MatTooltipModule,
   ],
   templateUrl: './usuarios-lista.html',
@@ -36,7 +36,7 @@ export class UsuariosLista implements OnInit {
   private readonly snack = inject(MatSnackBar);
   protected readonly sessao = inject(SessaoService);
 
-  protected readonly colunas = ['nomeCompleto', 'usuario', 'perfil', 'situacao', 'doisFatoresAtivo', 'ultimoAcessoEm', 'acoes'];
+  protected readonly colunas = ['nomeCompleto', 'usuario', 'perfil', 'comissao', 'situacao', 'doisFatoresAtivo', 'ultimoAcessoEm', 'acoes'];
   protected readonly dados = new MatTableDataSource<Usuario>([]);
   protected readonly carregando = signal(true);
   private catalogo: string[] = [];

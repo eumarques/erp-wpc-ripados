@@ -46,6 +46,9 @@ public sealed class AppDbContext(
             .ToDictionaryAsync(u => u.Id, u => u.NomeCompleto, ct);
     }
 
+    public Task<decimal> ComissaoPercentualAsync(Guid usuarioId, CancellationToken ct = default) =>
+        Users.AsNoTracking().Where(u => u.Id == usuarioId).Select(u => u.ComissaoPercentual).FirstOrDefaultAsync(ct);
+
     public DbSet<Categoria> Categorias => Set<Categoria>();
     public DbSet<Produto> Produtos => Set<Produto>();
     public DbSet<Cliente> Clientes => Set<Cliente>();

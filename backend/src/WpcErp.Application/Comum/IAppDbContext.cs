@@ -37,4 +37,6 @@ public interface IAppDbContext
     Task<IReadOnlyList<Produto>> BloquearProdutosAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct = default);
 
     Task<IReadOnlyDictionary<Guid, string>> NomesUsuariosAsync(IEnumerable<Guid> ids, CancellationToken ct = default);
+    /// <summary>% de comissão atual do usuário (0 se não definido).</summary>
+    Task<decimal> ComissaoPercentualAsync(Guid usuarioId, CancellationToken ct = default);
 }

@@ -63,24 +63,24 @@ public sealed class CalculadoraVendaTests
     public void Desconto_acima_do_limite_exige_permissao()
     {
         var itens = new List<ItemSolicitado> { new(P(100), 1) };
-        var semPermissao = Calcular(itens, 15, new PagamentoSolicitado(FormaPagamento.Dinheiro, 85));
+        // 100 − 15 = 85; PIX 5% = 4,25 → 80,75
+        var semPermissao = Calcular(itens, 15, new PagamentoSolicitado(FormaPagamento.Pix, 80.75m));
         Assert.Contains(semPermissao.Pendencias, p => p.Contains("limite"));
 
-        var comPermissao = CalculadoraVenda.Calcular(itens, 15, [new(FormaPagamento.Dinheiro, 85)], Parametros, podeDescontoAcimaLimite: true);
-        Assert.True(comPermissao.Valido);
-        Assert.Equal(85, comPermissao.Total);
+        var comPermissao = CalculadoraVenda.Calcular(itens, 15, [new(FormaPagamento.Pix, 80.75m)], Parametros, podeDescontoAcimaLimite: true);
+        Assert.True(comPermissao.Valido, string.Join(";", comPermissao.Pendencias));
+        Assert.Equal(80.75m, comPermissao.Total);
     }
 
     [Fact]
     public void Dinheiro_gera_troco_e_cartao_nao_pode_exceder_o_total()
     {
         var itens = new List<ItemSolicitado> { new(P(100), 1) };
-        var troco = Calcular(itens, 0, new PagamentoSolicitado(FormaPagamento.Debito, 60), new PagamentoSolicitado(FormaPagamento.Dinheiro, 50));
+        var troco = Calcular(itens, 0, new PagamentoSolicitado(FormaPagamento.Dinheiro, 120));
         Assert.True(troco.Valido, string.Join(";", troco.Pendencias));
-        Assert.Equal(10, troco.Troco);
-        var dinheiro = troco.Pagamentos.Single(p => p.Forma == FormaPagamento.Dinheiro);
-        Assert.Equal((40m, 10m), (dinheiro.Valor, dinheiro.Troco));
-        Assert.Equal(100, troco.Pagamentos.Sum(p => p.Valor));
+        Assert.Equal(20, troco.Troco);
+        var dinheiro = Assert.Single(troco.Pagamentos);
+        Assert.Equal((100m, 20m), (dinheiro.Valor, dinheiro.Troco));
 
         var excesso = Calcular(itens, 0, new PagamentoSolicitado(FormaPagamento.Credito, 120));
         Assert.Contains(excesso.Pendencias, p => p.Contains("ultrapassar"));
@@ -97,11 +97,21 @@ public sealed class CalculadoraVendaTests
     [Fact]
     public void Taxa_da_maquininha_e_calculada_por_forma_e_parcelas()
     {
-        var r = Calcular([new(P(300), 1)], 0, new PagamentoSolicitado(FormaPagamento.Credito, 300, 3));
+        // Crédito: taxa repassada ao cliente como acréscimo; a loja recebe o valor dos produtos.
+        var semAcrescimo = Calcular([new(P(300), 1)], 0, new PagamentoSolicitado(FormaPagamento.Credito, 300, 3));
+        Assert.Contains(semAcrescimo.Pendencias, x => x.Contains("Faltam"));
+
+        var r = Calcular([new(P(300), 1)], 0, new PagamentoSolicitado(FormaPagamento.Credito, 317.97m, 3));
         Assert.True(r.Valido, string.Join(";", r.Pendencias));
+        Assert.Equal((17.97m, 317.97m), (r.Acrescimo, r.Total));
         var p = Assert.Single(r.Pagamentos);
-        Assert.Equal((5.99m, 17.97m, 282.03m), (p.TaxaPercentual, p.ValorTaxa, p.ValorLiquido));
+        Assert.Equal((5.99m, 17.97m, 300m), (p.TaxaPercentual, p.ValorTaxa, p.ValorLiquido));
         Assert.Equal(17.97m, r.TotalTaxas);
+
+        // Débito: taxa continua por conta da loja, sem acréscimo.
+        var debito = Calcular([new(P(100), 1)], 0, new PagamentoSolicitado(FormaPagamento.Debito, 100));
+        Assert.Equal((0m, 100m), (debito.Acrescimo, debito.Total));
+        Assert.Equal(1.99m, Assert.Single(debito.Pagamentos).ValorTaxa);
     }
 
     [Fact]
@@ -118,12 +128,38 @@ public sealed class CalculadoraVendaTests
     }
 
     [Fact]
+    public void Venda_aceita_uma_unica_forma_de_pagamento()
+    {
+        var itens = new List<ItemSolicitado> { new(P(100), 1) };
+        var mista = Calcular(itens, 0, new PagamentoSolicitado(FormaPagamento.Debito, 60), new PagamentoSolicitado(FormaPagamento.Dinheiro, 40));
+        Assert.Contains("A venda aceita somente uma forma de pagamento.", mista.Pendencias);
+        var duasPix = Calcular(itens, 0, new PagamentoSolicitado(FormaPagamento.Pix, 50), new PagamentoSolicitado(FormaPagamento.Pix, 45));
+        Assert.Contains("A venda aceita somente uma forma de pagamento.", duasPix.Pendencias);
+    }
+
+    [Theory]
+    [InlineData(FormaPagamento.Dinheiro)]
+    [InlineData(FormaPagamento.Debito)]
+    [InlineData(FormaPagamento.Credito)]
+    public void Desconto_manual_so_no_pix(FormaPagamento forma)
+    {
+        var itens = new List<ItemSolicitado> { new(P(100), 1) };
+        var r = Calcular(itens, 5, new PagamentoSolicitado(forma, 95));
+        Assert.Contains("Desconto só é permitido no pagamento em PIX.", r.Pendencias);
+        Assert.Equal(0, r.DescontoPix);
+
+        var pix = Calcular(itens, 5, new PagamentoSolicitado(FormaPagamento.Pix, 90.25m));
+        Assert.True(pix.Valido, string.Join(";", pix.Pendencias));
+    }
+
+    [Fact]
     public void Rateio_do_desconto_fecha_exatamente_com_o_total()
     {
         var itens = new List<ItemSolicitado> { new(P(33.33m), 1), new(P(33.33m), 1), new(P(33.34m), 1) };
-        var r = Calcular(itens, 10, new PagamentoSolicitado(FormaPagamento.Dinheiro, 90));
+        // 100 − 10 = 90; PIX 5% = 4,50 → desconto total 14,50
+        var r = Calcular(itens, 10, new PagamentoSolicitado(FormaPagamento.Pix, 85.50m));
         Assert.True(r.Valido, string.Join(";", r.Pendencias));
-        Assert.Equal(10, r.Itens.Sum(i => i.Desconto));
+        Assert.Equal(14.50m, r.Itens.Sum(i => i.Desconto));
         Assert.Equal(r.Total, r.Itens.Sum(i => i.Total));
         Assert.All(r.Itens, i => Assert.True(i.Desconto >= 0));
     }

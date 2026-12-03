@@ -127,7 +127,8 @@ public sealed class ServicoLancamentos(IAppDbContext db, ServicoCaixa caixas, IU
 
         var vendas = db.Vendas.AsNoTracking().Where(v => v.Status == StatusVenda.Concluida && v.Data >= ini && v.Data < fim);
         var qtd = await vendas.CountAsync(ct);
-        var bruta = await vendas.SumAsync(v => v.Subtotal, ct);
+        // O acréscimo do crédito é receita (e a taxa correspondente sai como despesa logo abaixo).
+        var bruta = await vendas.SumAsync(v => v.Subtotal + v.Acrescimo, ct);
         var descontos = await vendas.SumAsync(v => v.Desconto, ct);
         var liquida = await vendas.SumAsync(v => v.Total, ct);
         var cmv = await vendas.SumAsync(v => v.CustoTotal, ct);

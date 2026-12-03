@@ -15,6 +15,14 @@ public sealed class RelatoriosController(ServicoRelatorios servico, IAuditoria a
     public Task<DashboardDto> Dashboard([FromQuery] DateOnly de, [FromQuery] DateOnly ate, CancellationToken ct) =>
         servico.DashboardAsync(de, ate, ct);
 
+    [HttpGet("comissoes")]
+    public Task<IReadOnlyList<ComissaoVendedorDto>> Comissoes([FromQuery] DateOnly de, [FromQuery] DateOnly ate, CancellationToken ct) =>
+        servico.ComissoesAsync(de, ate, ct);
+
+    [HttpGet("comissoes.csv")]
+    public async Task<IActionResult> ComissoesCsv([FromQuery] DateOnly de, [FromQuery] DateOnly ate, CancellationToken ct) =>
+        await Arquivo(await servico.ComissoesCsvAsync(de, ate, ct), $"comissoes_{de:yyyyMMdd}_{ate:yyyyMMdd}.csv", "comissoes", ct);
+
     [HttpGet("vendas.csv")]
     public async Task<IActionResult> Vendas([FromQuery] DateOnly de, [FromQuery] DateOnly ate, CancellationToken ct) =>
         await Arquivo(await servico.VendasCsvAsync(de, ate, ct), $"vendas_{de:yyyyMMdd}_{ate:yyyyMMdd}.csv", "vendas", ct);

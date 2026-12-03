@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { CurrencyPipe, DecimalPipe } from '@angular/common';
+import { CurrencyPipe } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -16,9 +16,9 @@ export interface ProdutoDialogoDados { produto: Produto | null; categorias: Cate
 
 @Component({
   selector: 'app-produto-dialogo',
-  imports: [CurrencyPipe, DecimalPipe, ReactiveFormsModule, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  imports: [CurrencyPipe, ReactiveFormsModule, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule],
   templateUrl: './produto-dialogo.html',
-  styles: `form { padding-top: 8px; } .margem { margin: 0 0 8px; } .negativa { color: var(--mat-sys-error); }`,
+  styles: `form { padding-top: 8px; } .lucro { margin: 0 0 8px; } .negativa { color: var(--mat-sys-error); }`,
 })
 export class ProdutoDialogo {
   private readonly ref = inject(MatDialogRef<ProdutoDialogo, boolean>);
@@ -28,10 +28,14 @@ export class ProdutoDialogo {
   protected readonly edicao = !!this.dados.produto;
   protected readonly salvando = signal(false);
   protected readonly erro = signal<string | null>(null);
+  /** Produto cujo nome não é a própria cor (cadastro antigo ou nome próprio): o nome é preservado na edição. */
+  protected readonly nomeProprio = this.dados.produto && this.dados.produto.nome !== (this.dados.produto.codigoCor ?? '')
+    ? this.dados.produto.nome : null;
 
   protected readonly form = inject(FormBuilder).nonNullable.group({
     sku: [this.dados.produto?.sku ?? '', [Validators.required, Validators.maxLength(50), Validators.pattern(/^[A-Za-z0-9._\-/]+$/)]],
-    nome: [this.dados.produto?.nome ?? '', [Validators.required, Validators.maxLength(150)]],
+    codigoCor: [this.dados.produto?.codigoCor ?? '', this.nomeProprio ? [Validators.maxLength(50)] : [Validators.required, Validators.maxLength(50)]],
+    unidadesPorCaixa: [this.dados.produto?.unidadesPorCaixa ?? (null as number | null), [Validators.min(1), Validators.max(10000), Validators.pattern(/^\d+$/)]],
     categoriaId: [this.dados.produto?.categoriaId ?? '', Validators.required],
     custoAquisicao: [this.dados.produto?.custoAquisicao ?? 0, [Validators.required, Validators.min(0), Validators.max(9999999)]],
     precoVenda: [this.dados.produto?.precoVenda ?? 0, [Validators.required, Validators.min(0), Validators.max(9999999)]],
@@ -40,10 +44,7 @@ export class ProdutoDialogo {
   });
 
   private readonly valores = toSignal(this.form.valueChanges, { initialValue: this.form.getRawValue() });
-  protected readonly margem = computed(() => {
-    const { custoAquisicao = 0, precoVenda = 0 } = this.valores();
-    return precoVenda > 0 ? ((precoVenda - custoAquisicao) / precoVenda) * 100 : null;
-  });
+  protected readonly temPreco = computed(() => (this.valores().precoVenda ?? 0) > 0);
   protected readonly lucro = computed(() => (this.valores().precoVenda ?? 0) - (this.valores().custoAquisicao ?? 0));
 
   protected async salvar(): Promise<void> {
@@ -51,7 +52,7 @@ export class ProdutoDialogo {
     if (this.form.invalid || this.salvando()) return;
     const v = this.form.getRawValue();
     const dados = {
-      sku: v.sku.trim(), nome: v.nome.trim(), categoriaId: v.categoriaId,
+      sku: v.sku.trim(), nome: this.nomeProprio, codigoCor: v.codigoCor.trim() || null, unidadesPorCaixa: v.unidadesPorCaixa ? Number(v.unidadesPorCaixa) : null, categoriaId: v.categoriaId,
       custoAquisicao: Number(v.custoAquisicao), precoVenda: Number(v.precoVenda), estoqueMinimo: Number(v.estoqueMinimo),
     };
     this.salvando.set(true);

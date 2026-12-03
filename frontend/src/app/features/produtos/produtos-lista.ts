@@ -21,7 +21,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { SessaoService } from '../../core/auth/sessao.service';
 import { Permissao } from '../../core/auth/permissoes';
 import { mensagemErro } from '../../core/http/erros';
-import { Categoria, FiltroProdutos, OrdenacaoProdutos, Produto, ProdutosService } from './produtos.service';
+import { Categoria, FiltroProdutos, OrdenacaoProdutos, Produto, ProdutosService, descreverEmCaixas } from './produtos.service';
 import { ProdutoDialogo } from './produto-dialogo';
 import { CategoriasDialogo } from './categorias-dialogo';
 import { AjusteEstoqueDialogo } from './ajuste-estoque-dialogo';
@@ -41,6 +41,7 @@ const ORDENACAO: Record<string, OrdenacaoProdutos> = {
   styleUrl: './produtos-lista.scss',
 })
 export class ProdutosLista implements OnInit {
+  protected readonly emCaixas = descreverEmCaixas;
   private readonly servico = inject(ProdutosService);
   private readonly dialogo = inject(MatDialog);
   private readonly snack = inject(MatSnackBar);
@@ -51,8 +52,7 @@ export class ProdutosLista implements OnInit {
   protected readonly podeAjustar = this.sessao.pode(Permissao.EstoqueAjustar);
   protected readonly podeVerEstoque = this.sessao.pode(Permissao.EstoqueVisualizar);
   protected readonly colunas = [
-    'sku', 'nome', 'categoria', ...(this.podeGerenciar ? ['custo'] : []), 'preco',
-    ...(this.podeGerenciar ? ['margem'] : []), 'estoque', 'acoes',
+    'sku', 'nome', 'categoria', 'preco', 'estoque', 'acoes',
   ];
 
   protected readonly produtos = signal<Produto[]>([]);

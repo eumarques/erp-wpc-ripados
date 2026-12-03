@@ -1,4 +1,4 @@
-<h2 mat-dialog-title>{{ edicao ? 'Editar usuário' : 'Novo usuário' }}</h2>
+<h2 mat-dialog-title>{{ edicao ? 'Editar' : 'Novo' }} {{ dados.tipo ?? 'usuário' }}</h2>
 <mat-dialog-content>
   <form [formGroup]="form" id="form-usuario" (ngSubmit)="salvar()">
     <div class="linha-campos">
@@ -25,6 +25,15 @@
           <mat-option value="Vendedor">Vendedor</mat-option>
           <mat-option value="Administrador">Administrador</mat-option>
         </mat-select>
+      </mat-form-field>
+    </div>
+    <div class="linha-campos">
+      <mat-form-field>
+        <mat-label>Comissão sobre vendas</mat-label>
+        <input matInput type="number" inputmode="decimal" min="0" max="100" step="0.5" formControlName="comissaoPercentual" />
+        <span matTextSuffix>%</span>
+        <mat-hint>Calculada sobre o valor dos produtos de cada venda (sem o acréscimo do crédito). Use 0 para sem comissão.</mat-hint>
+        <mat-error>Informe de 0 a 100%.</mat-error>
       </mat-form-field>
     </div>
 

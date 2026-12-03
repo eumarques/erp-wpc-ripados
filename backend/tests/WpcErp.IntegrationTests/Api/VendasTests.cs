@@ -72,18 +72,20 @@ public sealed class VendasTests(ApiFixture api)
         var produto = await CriarProdutoAsync(admin, preco: 100, estoque: 10);
         using var vendedor = await VendedorAsync();
 
-        var r = await vendedor.PostAsync("/api/vendas", Venda(produto, 3, 0, new { forma = "Credito", valor = 300, parcelas = 3 }));
+        var r = await vendedor.PostAsync("/api/vendas", Venda(produto, 3, 0, new { forma = "Credito", valor = 318, parcelas = 3 }));
         Assert.Equal(HttpStatusCode.Created, r.StatusCode);
         var venda = await Json(r);
         Assert.True(venda.GetProperty("numero").GetInt64() > 0);
-        Assert.Equal(300m, venda.GetProperty("total").GetDecimal());
+        // Crédito 3x com taxa de 6%: o cliente paga 300 + 18 de acréscimo; a loja recebe 300.
+        Assert.Equal(318m, venda.GetProperty("total").GetDecimal());
+        Assert.Equal(18m, venda.GetProperty("acrescimo").GetDecimal());
         Assert.Equal(18m, venda.GetProperty("totalTaxas").GetDecimal());
         Assert.Equal(7, await EstoqueAsync(admin, produto));
 
         var id = venda.GetProperty("id").GetGuid();
         await using var db = Db();
         var lancamentos = await db.LancamentosFinanceiros.Where(l => l.OrigemId == id).ToListAsync();
-        Assert.Contains(lancamentos, l => l.Tipo == TipoLancamento.Entrada && l.Valor == 300 && l.CategoriaFinanceiraId == CategoriasFinanceirasPadrao.Vendas);
+        Assert.Contains(lancamentos, l => l.Tipo == TipoLancamento.Entrada && l.Valor == 318 && l.CategoriaFinanceiraId == CategoriasFinanceirasPadrao.Vendas);
         Assert.Contains(lancamentos, l => l.Tipo == TipoLancamento.Saida && l.Valor == 18 && l.CategoriaFinanceiraId == CategoriasFinanceirasPadrao.TaxasCartao);
         Assert.All(lancamentos, l => Assert.Contains($"nº {venda.GetProperty("numero").GetInt64()}", l.Descricao));
         Assert.Single(await db.MovimentacoesEstoque.Where(m => m.OrigemId == id).ToListAsync());
@@ -127,14 +129,28 @@ public sealed class VendasTests(ApiFixture api)
         var produto = await CriarProdutoAsync(admin, preco: 100, estoque: 5);
         using var vendedor = await VendedorAsync();
 
-        var negado = await vendedor.PostAsync("/api/vendas", Venda(produto, 1, 30, new { forma = "Dinheiro", valor = 70 }));
+        // 100 − 30 = 70; desconto PIX 5% = 3,50 → 66,50
+        var negado = await vendedor.PostAsync("/api/vendas", Venda(produto, 1, 30, new { forma = "Pix", valor = 66.50m }));
         Assert.Equal(HttpStatusCode.BadRequest, negado.StatusCode);
 
-        var ok = await admin.PostAsync("/api/vendas", Venda(produto, 1, 30, new { forma = "Dinheiro", valor = 70 }));
+        var ok = await admin.PostAsync("/api/vendas", Venda(produto, 1, 30, new { forma = "Pix", valor = 66.50m }));
         Assert.Equal(HttpStatusCode.Created, ok.StatusCode);
         await using var db = Db();
         var id = (await Json(ok)).GetProperty("id").GetGuid().ToString();
         Assert.True(await db.LogsAuditoria.AnyAsync(l => l.Acao == "Venda.DescontoAcimaLimite" && l.EntidadeId == id));
+    }
+
+    [Fact]
+    public async Task Api_recusa_pagamento_misto_e_desconto_fora_do_pix()
+    {
+        using var admin = await AdminAsync();
+        var produto = await CriarProdutoAsync(admin, preco: 100, estoque: 5);
+        var mista = await admin.PostAsync("/api/vendas", Venda(produto, 1, 0,
+            new { forma = "Pix", valor = 50 }, new { forma = "Debito", valor = 50 }));
+        Assert.Equal(HttpStatusCode.BadRequest, mista.StatusCode);
+        var descontoCartao = await admin.PostAsync("/api/vendas", Venda(produto, 1, 5, new { forma = "Credito", valor = 95 }));
+        Assert.Equal(HttpStatusCode.BadRequest, descontoCartao.StatusCode);
+        Assert.Equal(5, await EstoqueAsync(admin, produto));
     }
 
     [Fact]
@@ -143,7 +159,7 @@ public sealed class VendasTests(ApiFixture api)
         using var admin = await AdminAsync();
         var produto = await CriarProdutoAsync(admin, preco: 80, estoque: 4);
         var venda = await Json(await admin.PostAsync("/api/vendas", Venda(produto, 2, 0,
-            new { forma = "Debito", valor = 100 }, new { forma = "Dinheiro", valor = 100 })));
+            new { forma = "Dinheiro", valor = 200 })));
         var id = venda.GetProperty("id").GetGuid();
         Assert.Equal(40m, venda.GetProperty("pagamentos").EnumerateArray().Single(p => p.GetProperty("forma").GetString() == "Dinheiro")
             .GetProperty("troco").GetDecimal());
@@ -161,7 +177,7 @@ public sealed class VendasTests(ApiFixture api)
         await using var db = Db();
         var lanc = await db.LancamentosFinanceiros.Where(l => l.OrigemId == id).ToListAsync();
         var saldo = lanc.Sum(l => l.Tipo == TipoLancamento.Entrada ? l.Valor : -l.Valor);
-        Assert.Equal(0m, saldo); // receita e taxa totalmente estornadas
+        Assert.Equal(0m, saldo); // receita totalmente estornada
 
         Assert.Equal(HttpStatusCode.Conflict,
             (await admin.PostAsync($"/api/vendas/{id}/cancelar", new { motivo = "Segunda vez" })).StatusCode);

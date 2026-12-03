@@ -7,14 +7,14 @@ import { Produto } from '../../produtos/produtos.service';
 import { Simulacao } from '../vendas.service';
 
 const produto: Produto = {
-  id: 'p1', sku: 'WPC-01', nome: 'Ripado WPC', categoriaId: 'c', categoriaNome: 'Placas', custoAquisicao: null,
+  id: 'p1', sku: 'WPC-01', nome: 'Ripado WPC', codigoCor: null, unidadesPorCaixa: null, categoriaId: 'c', categoriaNome: 'Placas', custoAquisicao: null,
   precoVenda: 100, margemPercentual: null, quantidadeEstoque: 10, estoqueMinimo: 0, abaixoDoMinimo: false, ativo: true,
 };
 
 function simulacao(parcial: Partial<Simulacao>): Simulacao {
   return {
     subtotal: 200, descontoManual: 0, descontoPix: 0, total: 200, totalSePix: 190, totalRecebido: 0, restante: 200,
-    troco: 0, totalTaxas: 0, itens: [], pagamentos: [], pendencias: [], avisos: [], ...parcial,
+    troco: 0, totalTaxas: 0, itens: [], pagamentos: [], pendencias: [], avisos: [], acrescimo: 0, ...parcial,
   };
 }
 

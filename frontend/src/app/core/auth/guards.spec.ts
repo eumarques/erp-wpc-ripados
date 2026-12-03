@@ -46,10 +46,16 @@ describe('guards de autenticação', () => {
     http.expectOne('/api/auth/eu').flush({ autenticado: true, permissoes: ['Vendas.Realizar'] });
     await carregar;
 
-    const negado = TestBed.runInInjectionContext(() => permissaoGuard('Usuarios.Gerenciar')({} as never, {} as never));
-    const liberado = TestBed.runInInjectionContext(() => permissaoGuard('Vendas.Realizar')({} as never, {} as never));
+    const negado = await TestBed.runInInjectionContext(() => permissaoGuard('Usuarios.Gerenciar')({} as never, {} as never));
+    const liberado = await TestBed.runInInjectionContext(() => permissaoGuard('Vendas.Realizar')({} as never, {} as never));
     expect(url(negado as UrlTree)).toBe('/');
     expect(liberado).toBe(true);
+  });
+
+  it('em janela nova (sessão ainda vazia), espera carregar antes de checar a permissão', async () => {
+    const r = TestBed.runInInjectionContext(() => permissaoGuard('Vendas.Realizar')({} as never, {} as never)) as Promise<boolean | UrlTree>;
+    http.expectOne('/api/auth/eu').flush({ autenticado: true, permissoes: ['Vendas.Realizar'] });
+    expect(await r).toBe(true);
   });
 
   it('rotaPendencia não exige nada para sessão regular', () => {

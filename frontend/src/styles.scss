@@ -246,3 +246,13 @@ code, .sku {
     scroll-behavior: auto !important;
   }
 }
+
+// PDV: lista de parcelas do crédito (painel do mat-select fica no overlay).
+.painel-parcelas {
+  min-width: 300px;
+  .mat-mdc-option { min-height: 40px; font: var(--mat-sys-body-medium); }
+  .opcao-parcela { display: flex; align-items: baseline; gap: 10px; width: 100%; font-variant-numeric: tabular-nums; }
+  .qtd { width: 2.2em; font-weight: 600; }
+  .valor { font-weight: 600; min-width: 6.5em; }
+  .info { margin-left: auto; font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
+}

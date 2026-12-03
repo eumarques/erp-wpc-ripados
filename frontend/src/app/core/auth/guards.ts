@@ -34,5 +34,11 @@ export const pendenciaGuard: CanActivateFn = async (): Promise<boolean | UrlTree
 };
 
 export function permissaoGuard(permissao: string): CanActivateFn {
-  return () => (inject(SessaoService).pode(permissao) ? true : inject(Router).parseUrl('/'));
+  // Espera a sessão carregar: numa janela nova (ex.: comprovante) os guards rodam em paralelo e a sessão ainda está vazia.
+  return async (): Promise<boolean | UrlTree> => {
+    const router = inject(Router);
+    const sessao = inject(SessaoService);
+    await obterSessao();
+    return sessao.pode(permissao) ? true : router.parseUrl('/');
+  };
 }

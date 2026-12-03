@@ -19,6 +19,7 @@ internal sealed class ProdutoMapeamento : IEntityTypeConfiguration<Produto>
     public void Configure(EntityTypeBuilder<Produto> b)
     {
         b.Property(x => x.Sku).HasMaxLength(50);
+        b.Property(x => x.CodigoCor).HasMaxLength(50);
         b.Property(x => x.Nome).HasMaxLength(150);
         b.HasIndex(x => x.Sku).IsUnique();
         b.HasIndex(x => x.Nome);
@@ -27,6 +28,7 @@ internal sealed class ProdutoMapeamento : IEntityTypeConfiguration<Produto>
         b.ToTable(t =>
         {
             t.HasCheckConstraint("CK_Produtos_Custo", "\"CustoAquisicao\" >= 0");
+            t.HasCheckConstraint("CK_Produtos_UnidadesPorCaixa", "\"UnidadesPorCaixa\" IS NULL OR \"UnidadesPorCaixa\" > 0");
             t.HasCheckConstraint("CK_Produtos_Preco", "\"PrecoVenda\" >= 0");
             t.HasCheckConstraint("CK_Produtos_EstoqueMinimo", "\"EstoqueMinimo\" >= 0");
         });

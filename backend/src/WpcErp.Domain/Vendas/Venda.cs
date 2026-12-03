@@ -13,6 +13,10 @@ public sealed class Venda : Entidade
     public Guid? ClienteId { get; set; }
     public Cliente? Cliente { get; set; }
     public Guid VendedorId { get; set; }
+    /// <summary>Comissão do vendedor vigente no momento da venda (não muda se o % for alterado depois).</summary>
+    public decimal ComissaoPercentual { get; set; }
+    /// <summary>Valor da comissão: (Total − Acrescimo) × ComissaoPercentual / 100, arredondado em centavos.</summary>
+    public decimal ComissaoValor { get; set; }
     public Guid? CaixaId { get; set; }
     public StatusVenda Status { get; set; } = StatusVenda.Concluida;
     public decimal Subtotal { get; set; }
@@ -21,6 +25,8 @@ public sealed class Venda : Entidade
     /// <summary>Parte do desconto concedida automaticamente pelo pagamento integral em PIX.</summary>
     public decimal DescontoPix { get; set; }
     public decimal Total { get; set; }
+    /// <summary>Acréscimo cobrado do cliente no crédito (repasse da taxa da maquininha). Total = Subtotal − Desconto + Acréscimo.</summary>
+    public decimal Acrescimo { get; set; }
     /// <summary>Soma das taxas de cartão (despesa da venda).</summary>
     public decimal TotalTaxas { get; set; }
     /// <summary>Custo total dos itens no momento da venda.</summary>

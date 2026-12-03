@@ -13,6 +13,10 @@ public sealed class Produto : Entidade
 {
     public required string Sku { get; set; }
     public required string Nome { get; set; }
+    /// <summary>Cor da peça (ex.: "Branco Polar"). Quando o nome não é informado, o nome é a própria cor.</summary>
+    public string? CodigoCor { get; set; }
+    /// <summary>Quantas unidades vêm em uma caixa fechada (opcional). Estoque e vendas são sempre em unidades.</summary>
+    public int? UnidadesPorCaixa { get; set; }
     public Guid CategoriaId { get; set; }
     public Categoria? Categoria { get; set; }
     public decimal CustoAquisicao { get; set; }
@@ -61,7 +65,7 @@ public sealed class Produto : Entidade
         {
             if (!permitirNegativo)
                 throw new ConflitoException(
-                    $"Estoque insuficiente para \"{Nome}\" (SKU {Sku}): disponível {anterior}, solicitado {quantidade}.");
+                    $"Estoque insuficiente para \"{Nome}\" (código {Sku}): disponível {anterior}, solicitado {quantidade}.");
             if (string.IsNullOrWhiteSpace(justificativa))
                 throw new RegraNegocioException("Deixar o estoque negativo exige justificativa.");
         }

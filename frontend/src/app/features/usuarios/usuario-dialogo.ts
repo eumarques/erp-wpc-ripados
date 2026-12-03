@@ -15,7 +15,7 @@ import { mensagemErro } from '../../core/http/erros';
 import { senhaForte } from '../../core/validadores';
 import { Usuario, UsuariosService } from './usuarios.service';
 
-export interface UsuarioDialogoDados { usuario: Usuario | null; catalogo: string[]; }
+export interface UsuarioDialogoDados { usuario: Usuario | null; catalogo: string[]; /** Ex.: "vendedor" → "Novo vendedor". */ tipo?: string; }
 
 /** Permissões sugeridas ao criar um vendedor (mesmo padrão do backend). */
 const PADRAO_VENDEDOR = [
@@ -52,6 +52,7 @@ export class UsuarioDialogo {
     ],
     email: [this.dados.usuario?.email ?? '', [Validators.email, Validators.maxLength(150)]],
     perfil: [this.dados.usuario?.perfil ?? 'Vendedor', Validators.required],
+    comissaoPercentual: [this.dados.usuario?.comissaoPercentual ?? 0, [Validators.required, Validators.min(0), Validators.max(100)]],
     senhaTemporaria: ['', this.edicao ? [] : [Validators.required, senhaForte]],
     ativo: [this.dados.usuario?.ativo ?? true],
   });
@@ -80,11 +81,12 @@ export class UsuarioDialogo {
       if (this.dados.usuario) {
         await firstValueFrom(this.servico.atualizar(this.dados.usuario.id, {
           nomeCompleto: v.nomeCompleto, email, perfil: v.perfil, ativo: v.ativo, permissoes,
+          comissaoPercentual: Number(v.comissaoPercentual) || 0,
         }));
       } else {
         await firstValueFrom(this.servico.criar({
           nomeCompleto: v.nomeCompleto, usuario: v.usuario, email, perfil: v.perfil,
-          senhaTemporaria: v.senhaTemporaria, permissoes,
+          senhaTemporaria: v.senhaTemporaria, permissoes, comissaoPercentual: Number(v.comissaoPercentual) || 0,
         }));
       }
       this.snack.open(this.edicao ? 'Usuário atualizado.' : 'Usuário criado. Ele deverá trocar a senha no primeiro acesso.',

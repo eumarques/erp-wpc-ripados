@@ -48,7 +48,7 @@
           <mat-label>Adicionar produto</mat-label>
           <mat-icon matPrefix>add</mat-icon>
           <input matInput [(ngModel)]="buscaProduto" (ngModelChange)="digitouProduto($event)" [matAutocomplete]="autoP"
-                 placeholder="SKU ou nome" autocomplete="off" />
+                 placeholder="Código ou nome" autocomplete="off" />
           <mat-autocomplete #autoP="matAutocomplete" (optionSelected)="adicionarProduto($event)" [displayWith]="vazio">
             @for (p of sugestoesProduto(); track p.id) {
               <mat-option [value]="p"><code>{{ p.sku }}</code> {{ p.nome }}

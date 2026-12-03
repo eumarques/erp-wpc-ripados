@@ -43,6 +43,8 @@ export interface Simulacao {
   subtotal: number; descontoManual: number; descontoPix: number; total: number; totalSePix: number;
   totalRecebido: number; restante: number; troco: number; totalTaxas: number;
   itens: ItemSimulado[]; pagamentos: Pagamento[]; pendencias: string[]; avisos: string[];
+  /** Acréscimo do crédito (taxa da maquininha repassada ao cliente). */
+  acrescimo: number;
 }
 
 export interface VendaResumo {
@@ -53,7 +55,7 @@ export interface VendaResumo {
 export interface VendaDetalhe {
   id: string; numero: number; data: string; clienteId: string | null; clienteNome: string | null; clienteDocumento: string | null;
   vendedorId: string; vendedorNome: string | null; status: StatusVenda; subtotal: number; desconto: number; descontoPix: number;
-  total: number; totalTaxas: number; observacao: string | null; canceladaEm: string | null; canceladaPorNome: string | null;
+  total: number; acrescimo: number; totalTaxas: number; observacao: string | null; canceladaEm: string | null; canceladaPorNome: string | null;
   motivoCancelamento: string | null;
   itens: { produtoId: string; sku: string; nome: string; quantidade: number; precoUnitario: number; desconto: number; total: number }[];
   pagamentos: Pagamento[];

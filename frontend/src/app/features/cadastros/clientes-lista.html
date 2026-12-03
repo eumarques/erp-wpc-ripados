@@ -2,7 +2,10 @@
   <div class="pagina-cabecalho">
     <div><h1>Clientes</h1><span class="subtitulo">CPF exibido parcialmente para proteção dos dados (LGPD).</span></div>
     @if (podeGerenciar) {
-      <div class="botoes"><button mat-flat-button type="button" (click)="abrir(null)"><mat-icon>person_add</mat-icon> Novo cliente</button></div>
+      <div class="botoes">
+        <app-pedir-dados-cliente />
+        <button mat-flat-button type="button" (click)="abrir(null)"><mat-icon>person_add</mat-icon> Novo cliente</button>
+      </div>
     }
   </div>
 

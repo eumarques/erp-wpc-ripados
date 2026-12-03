@@ -318,6 +318,10 @@ namespace WpcErp.Infrastructure.Persistencia.Migrations
                     b.Property<Guid>("CategoriaId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("CodigoCor")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
                     b.Property<DateTime>("CriadoEm")
                         .HasColumnType("timestamp with time zone");
 
@@ -348,6 +352,9 @@ namespace WpcErp.Infrastructure.Persistencia.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 
+                    b.Property<int?>("UnidadesPorCaixa")
+                        .HasColumnType("integer");
+
                     b.Property<uint>("Versao")
                         .IsConcurrencyToken()
                         .ValueGeneratedOnAddOrUpdate()
@@ -370,6 +377,8 @@ namespace WpcErp.Infrastructure.Persistencia.Migrations
                             t.HasCheckConstraint("CK_Produtos_EstoqueMinimo", "\"EstoqueMinimo\" >= 0");
 
                             t.HasCheckConstraint("CK_Produtos_Preco", "\"PrecoVenda\" >= 0");
+
+                            t.HasCheckConstraint("CK_Produtos_UnidadesPorCaixa", "\"UnidadesPorCaixa\" IS NULL OR \"UnidadesPorCaixa\" > 0");
                         });
                 });
 
@@ -1141,6 +1150,10 @@ namespace WpcErp.Infrastructure.Persistencia.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<decimal>("Acrescimo")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
                     b.Property<DateTime?>("AtualizadoEm")
                         .HasColumnType("timestamp with time zone");
 
@@ -1158,6 +1171,14 @@ namespace WpcErp.Infrastructure.Persistencia.Migrations
 
                     b.Property<Guid?>("ClienteId")
                         .HasColumnType("uuid");
+
+                    b.Property<decimal>("ComissaoPercentual")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<decimal>("ComissaoValor")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
 
                     b.Property<DateTime>("CriadoEm")
                         .HasColumnType("timestamp with time zone");
@@ -1231,15 +1252,17 @@ namespace WpcErp.Infrastructure.Persistencia.Migrations
                     b.HasIndex("Numero")
                         .IsUnique();
 
-                    b.HasIndex("VendedorId");
-
                     b.HasIndex("Status", "Data");
+
+                    b.HasIndex("VendedorId", "Data");
 
                     b.ToTable("Vendas", t =>
                         {
                             t.HasCheckConstraint("CK_Vendas_Cancelamento", "\"Status\" <> 2 OR (\"CanceladaEm\" IS NOT NULL AND \"MotivoCancelamento\" IS NOT NULL)");
 
-                            t.HasCheckConstraint("CK_Vendas_Valores", "\"Subtotal\" >= 0 AND \"Desconto\" >= 0 AND \"Total\" >= 0 AND \"Desconto\" <= \"Subtotal\" AND \"DescontoPix\" >= 0 AND \"DescontoPix\" <= \"Desconto\" AND \"Total\" = \"Subtotal\" - \"Desconto\"");
+                            t.HasCheckConstraint("CK_Vendas_Comissao", "\"ComissaoPercentual\" BETWEEN 0 AND 100 AND \"ComissaoValor\" >= 0");
+
+                            t.HasCheckConstraint("CK_Vendas_Valores", "\"Subtotal\" >= 0 AND \"Desconto\" >= 0 AND \"Total\" >= 0 AND \"Desconto\" <= \"Subtotal\" AND \"DescontoPix\" >= 0 AND \"DescontoPix\" <= \"Desconto\" AND \"Acrescimo\" >= 0 AND \"Total\" = \"Subtotal\" - \"Desconto\" + \"Acrescimo\"");
                         });
                 });
 
@@ -1367,6 +1390,10 @@ namespace WpcErp.Infrastructure.Persistencia.Migrations
                     b.Property<bool>("Ativo")
                         .HasColumnType("boolean");
 
+                    b.Property<decimal>("ComissaoPercentual")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()
                         .HasColumnType("text");
@@ -1433,7 +1460,10 @@ namespace WpcErp.Infrastructure.Persistencia.Migrations
                         .IsUnique()
                         .HasDatabaseName("UserNameIndex");
 
-                    b.ToTable("AspNetUsers", (string)null);
+                    b.ToTable("AspNetUsers", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_AspNetUsers_Comissao", "\"ComissaoPercentual\" BETWEEN 0 AND 100");
+                        });
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>

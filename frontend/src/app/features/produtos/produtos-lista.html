@@ -13,7 +13,7 @@
     <mat-form-field class="busca" subscriptSizing="dynamic">
       <mat-label>Buscar</mat-label>
       <mat-icon matPrefix>search</mat-icon>
-      <input matInput [(ngModel)]="filtro.busca" (ngModelChange)="buscar()" placeholder="Nome ou SKU" />
+      <input matInput [(ngModel)]="filtro.busca" (ngModelChange)="buscar()" placeholder="Código ou cor" />
     </mat-form-field>
     <mat-form-field subscriptSizing="dynamic">
       <mat-label>Categoria</mat-label>
@@ -37,13 +37,13 @@
     @if (carregando()) { <mat-progress-bar mode="indeterminate" /> }
     <table mat-table [dataSource]="produtos()" matSort (matSortChange)="ordenar($event)" matSortActive="nome" matSortDirection="asc">
       <ng-container matColumnDef="sku">
-        <th mat-header-cell *matHeaderCellDef mat-sort-header>SKU</th>
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Código</th>
         <td mat-cell *matCellDef="let p"><code>{{ p.sku }}</code></td>
       </ng-container>
       <ng-container matColumnDef="nome">
-        <th mat-header-cell *matHeaderCellDef mat-sort-header>Nome</th>
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Cor</th>
         <td mat-cell *matCellDef="let p">
-          {{ p.nome }}
+          {{ p.codigoCor ?? p.nome }}
           @if (!p.ativo) { <span class="selo marcador">Inativo</span> }
         </td>
       </ng-container>
@@ -51,19 +51,9 @@
         <th mat-header-cell *matHeaderCellDef mat-sort-header>Categoria</th>
         <td mat-cell *matCellDef="let p">{{ p.categoriaNome }}</td>
       </ng-container>
-      <ng-container matColumnDef="custo">
-        <th mat-header-cell *matHeaderCellDef class="numero">Custo</th>
-        <td mat-cell *matCellDef="let p" class="numero">{{ p.custoAquisicao | currency }}</td>
-      </ng-container>
       <ng-container matColumnDef="preco">
         <th mat-header-cell *matHeaderCellDef mat-sort-header arrowPosition="before" class="numero">Preço</th>
         <td mat-cell *matCellDef="let p" class="numero">{{ p.precoVenda | currency }}</td>
-      </ng-container>
-      <ng-container matColumnDef="margem">
-        <th mat-header-cell *matHeaderCellDef class="numero">Margem</th>
-        <td mat-cell *matCellDef="let p" class="numero" [class.negativa]="(p.margemPercentual ?? 0) < 0">
-          {{ p.margemPercentual === null ? '—' : (p.margemPercentual | number: '1.1-1') + '%' }}
-        </td>
       </ng-container>
       <ng-container matColumnDef="estoque">
         <th mat-header-cell *matHeaderCellDef mat-sort-header arrowPosition="before" class="numero">Estoque</th>
@@ -73,6 +63,7 @@
             @if (p.abaixoDoMinimo) { <mat-icon aria-hidden="true">warning</mat-icon><span class="cdk-visually-hidden">Estoque baixo:</span> }
             {{ p.quantidadeEstoque | number }} un
           </span>
+          @if (emCaixas(p.quantidadeEstoque, p.unidadesPorCaixa); as cx) { <div class="texto-secundario caixas">{{ cx }}</div> }
         </td>
       </ng-container>
       <ng-container matColumnDef="acoes">

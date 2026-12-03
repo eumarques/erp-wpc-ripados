@@ -1,0 +1,111 @@
+<section class="pagina">
+  <div class="pagina-cabecalho">
+    <div>
+      <h1>Frete</h1>
+      <span class="subtitulo">Monte a cotação e envie para a transportadora</span>
+    </div>
+    <app-pedir-dados-cliente />
+  </div>
+
+  @let d = dados();
+  <div class="grade">
+    <form class="superficie formulario" (submit)="$event.preventDefault()">
+      <div class="linha-campos">
+        <mat-form-field>
+          <mat-label>CNPJ remetente (quem envia)</mat-label>
+          <input matInput name="cnpjRemetente" [ngModel]="d.cnpjRemetente" (ngModelChange)="alterar({ cnpjRemetente: $event })" />
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Cidade remetente</mat-label>
+          <input matInput name="cidadeRemetente" [ngModel]="d.cidadeRemetente" (ngModelChange)="alterar({ cidadeRemetente: $event })" />
+        </mat-form-field>
+      </div>
+
+      <div class="linha-campos">
+        <mat-form-field>
+          <mat-label>CNPJ destino (quem recebe)</mat-label>
+          <input matInput name="cnpjDestino" [ngModel]="d.cnpjDestino" (ngModelChange)="alterar({ cnpjDestino: $event })"
+                 autocomplete="off" placeholder="CNPJ ou CPF" />
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Cidade destino</mat-label>
+          <input matInput #campoCidade name="cidadeDestino" [ngModel]="d.cidadeDestino" (ngModelChange)="alterar({ cidadeDestino: $event })"
+                 required autocomplete="off" placeholder="Ex.: Maringá/PR" />
+          <mat-error>Informe a cidade destino.</mat-error>
+        </mat-form-field>
+      </div>
+
+      <div class="linha-campos">
+        <mat-form-field>
+          <mat-label>Quantidade de peças</mat-label>
+          <input matInput name="pecas" type="number" inputmode="numeric" min="1" step="1"
+                 [ngModel]="d.quantidadePecas" (ngModelChange)="alterarPecas($event)" />
+          <mat-hint>16 por caixa · 2 kg cada</mat-hint>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Peso</mat-label>
+          <input matInput name="peso" type="number" inputmode="decimal" min="0" step="0.1"
+                 [ngModel]="d.pesoKg" (ngModelChange)="alterar({ pesoKg: $event })" />
+          <span matTextSuffix>kg</span>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Volume</mat-label>
+          <input matInput name="volumes" type="number" inputmode="numeric" min="1" step="1"
+                 [ngModel]="d.volumes" (ngModelChange)="alterar({ volumes: $event })" />
+        </mat-form-field>
+      </div>
+
+      <div class="linha-campos">
+        <mat-form-field>
+          <mat-label>Valor de nota</mat-label>
+          <span matTextPrefix>R$&nbsp;</span>
+          <input matInput name="valorNota" type="number" inputmode="decimal" min="0" step="0.01"
+                 [ngModel]="d.valorNota" (ngModelChange)="alterar({ valorNota: $event })" />
+        </mat-form-field>
+      </div>
+
+      <div class="linha-campos">
+        <mat-form-field>
+          <mat-label>Altura da mercadoria</mat-label>
+          <input matInput name="altura" type="number" inputmode="decimal" min="0" step="1"
+                 [ngModel]="d.alturaCm" (ngModelChange)="alterar({ alturaCm: $event })" />
+          <span matTextSuffix>cm</span>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Largura da mercadoria</mat-label>
+          <input matInput name="largura" type="number" inputmode="decimal" min="0" step="1"
+                 [ngModel]="d.larguraCm" (ngModelChange)="alterar({ larguraCm: $event })" />
+          <span matTextSuffix>cm</span>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Comprimento da mercadoria</mat-label>
+          <input matInput name="comprimento" type="number" inputmode="decimal" min="0" step="0.01"
+                 [ngModel]="d.comprimentoM" (ngModelChange)="alterar({ comprimentoM: $event })" />
+          <span matTextSuffix>m</span>
+        </mat-form-field>
+      </div>
+
+      <p class="rotulo-campo">Quem paga o frete?</p>
+      <mat-button-toggle-group class="modo" name="quemPaga" [ngModel]="d.quemPaga" (ngModelChange)="alterar({ quemPaga: $event })"
+                               aria-label="Quem paga o frete">
+        <mat-button-toggle value="Cliente"><mat-icon>person</mat-icon> Cliente</mat-button-toggle>
+        <mat-button-toggle value="Loja"><mat-icon>storefront</mat-icon> Loja</mat-button-toggle>
+      </mat-button-toggle-group>
+
+      <div class="acoes-formulario">
+        <button mat-flat-button type="button" (click)="copiar()"><mat-icon>content_copy</mat-icon> Copiar dados</button>
+        <button mat-stroked-button type="button" (click)="whatsapp()"><mat-icon>send</mat-icon> WhatsApp</button>
+        <button mat-button type="button" (click)="limpar()"><mat-icon>restart_alt</mat-icon> Nova cotação</button>
+      </div>
+    </form>
+
+    <section class="superficie previa" aria-labelledby="titulo-previa-frete">
+      <h2 id="titulo-previa-frete">Mensagem para a transportadora</h2>
+      <pre aria-live="polite">{{ texto() }}</pre>
+      <div class="acoes">
+        <button mat-flat-button type="button" (click)="copiar()"><mat-icon>content_copy</mat-icon> Copiar</button>
+        <button mat-stroked-button type="button" (click)="whatsapp()"><mat-icon>send</mat-icon> Enviar no WhatsApp</button>
+      </div>
+    </section>
+  </div>
+</section>

@@ -31,6 +31,16 @@ export const routes: Routes = [
         loadComponent: () => import('./features/vendas/pdv/pdv').then(m => m.Pdv),
       },
       {
+        path: 'orcamento',
+        canActivate: [permissaoGuard(Permissao.VendasRealizar)],
+        loadComponent: () => import('./features/orcamento/orcamento').then(m => m.Orcamento),
+      },
+      {
+        path: 'frete',
+        canActivate: [permissaoGuard(Permissao.VendasRealizar)],
+        loadComponent: () => import('./features/frete/frete').then(m => m.Frete),
+      },
+      {
         path: 'vendas',
         canActivate: [permissaoGuard(Permissao.VendasVisualizar)],
         loadComponent: () => import('./features/vendas/vendas-lista').then(m => m.VendasLista),
@@ -114,6 +124,11 @@ export const routes: Routes = [
         path: 'auditoria',
         canActivate: [permissaoGuard(Permissao.AuditoriaVisualizar)],
         loadComponent: () => import('./features/auditoria/auditoria').then(m => m.Auditoria),
+      },
+      {
+        path: 'vendedores',
+        canActivate: [permissaoGuard(Permissao.UsuariosGerenciar)],
+        loadComponent: () => import('./features/usuarios/vendedores').then(m => m.Vendedores),
       },
       {
         path: 'conta/senha',

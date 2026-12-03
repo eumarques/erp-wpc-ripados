@@ -23,7 +23,8 @@ public sealed record PagamentoCalculado(FormaPagamento Forma, decimal Valor, int
 public sealed record ResultadoVenda(
     decimal Subtotal, decimal DescontoManual, decimal DescontoPix, decimal Total, decimal TotalSePix,
     decimal CustoTotal, decimal TotalTaxas, decimal TotalRecebido, decimal Restante, decimal Troco,
-    IReadOnlyList<ItemCalculado> Itens, IReadOnlyList<PagamentoCalculado> Pagamentos, IReadOnlyList<string> Pendencias)
+    IReadOnlyList<ItemCalculado> Itens, IReadOnlyList<PagamentoCalculado> Pagamentos, IReadOnlyList<string> Pendencias,
+    decimal Acrescimo = 0)
 {
     public bool Valido => Pendencias.Count == 0;
 
@@ -39,6 +40,7 @@ public sealed record ResultadoVenda(
             Desconto = DescontoManual + DescontoPix,
             DescontoPix = DescontoPix,
             Total = Total,
+            Acrescimo = Acrescimo,
             TotalTaxas = TotalTaxas,
             CustoTotal = CustoTotal,
             Observacao = string.IsNullOrWhiteSpace(observacao) ? null : observacao.Trim(),
@@ -90,24 +92,36 @@ public static class CalculadoraVenda
                  && descontoManual / subtotal * 100 > parametros.DescontoMaximoVendedorPercentual)
             pendencias.Add($"Desconto acima do limite de {parametros.DescontoMaximoVendedorPercentual:0.##}% exige autorização.");
 
+        // Regras da loja: uma única forma de pagamento por venda e desconto somente no PIX.
+        if (pagamentos.Count > 1)
+            pendencias.Add("A venda aceita somente uma forma de pagamento.");
+        if (descontoManual > 0 && pagamentos.Any(p => p.Forma != FormaPagamento.Pix))
+            pendencias.Add("Desconto só é permitido no pagamento em PIX.");
+
         var baseAposDesconto = Math.Max(0, subtotal - descontoManual);
         var descontoSePix = Arredondar(baseAposDesconto * parametros.DescontoPixPercentual / 100);
         var integralPix = pagamentos.Count > 0 && pagamentos.All(p => p.Forma == FormaPagamento.Pix);
         var descontoPix = integralPix ? descontoSePix : 0m;
-        var total = baseAposDesconto - descontoPix;
+
+        // Crédito: a taxa da maquininha é repassada ao cliente como acréscimo sobre o valor dos produtos.
+        // A loja recebe o valor dos produtos; o acréscimo cobre exatamente a taxa.
+        var credito = pagamentos.Count == 1 && pagamentos[0].Forma == FormaPagamento.Credito ? pagamentos[0] : null;
+        var taxaCredito = credito is not null && parametros.TaxasCartao.TryGetValue((FormaPagamento.Credito, credito.Parcelas), out var t) ? t : 0m;
+        var acrescimo = Arredondar((baseAposDesconto - descontoPix) * taxaCredito / 100);
+        var total = baseAposDesconto - descontoPix + acrescimo;
 
         var itensCalculados = Ratear(itens, Math.Min(subtotal, descontoManual + descontoPix));
-        var pagamentosCalculados = CalcularPagamentos(pagamentos, total, parametros, pendencias,
+        var pagamentosCalculados = CalcularPagamentos(pagamentos, total, acrescimo, parametros, pendencias,
             out var recebido, out var restante, out var troco);
 
         return new ResultadoVenda(
             subtotal, Math.Min(descontoManual, subtotal), descontoPix, total, baseAposDesconto - descontoSePix, custoTotal,
             pagamentosCalculados.Sum(p => p.ValorTaxa), recebido, restante, troco,
-            itensCalculados, pagamentosCalculados, pendencias);
+            itensCalculados, pagamentosCalculados, pendencias, acrescimo);
     }
 
     private static List<PagamentoCalculado> CalcularPagamentos(
-        IReadOnlyList<PagamentoSolicitado> solicitados, decimal total, ParametrosVenda parametros, List<string> pendencias,
+        IReadOnlyList<PagamentoSolicitado> solicitados, decimal total, decimal acrescimoCredito, ParametrosVenda parametros, List<string> pendencias,
         out decimal recebido, out decimal restante, out decimal troco)
     {
         recebido = restante = troco = 0;
@@ -161,7 +175,8 @@ public static class CalculadoraVenda
                 if (!parametros.TaxasCartao.TryGetValue((p.Forma, parcelas), out taxa))
                     pendencias.Add($"Taxa da maquininha não configurada para {Nome(p.Forma)} {parcelas}x. Configure em Configurações.");
             }
-            var valorTaxa = Arredondar(valor * taxa / 100);
+            // Crédito: a taxa é o acréscimo pago pelo cliente (calculado sobre o valor dos produtos).
+            var valorTaxa = p.Forma == FormaPagamento.Credito ? Math.Min(valor, acrescimoCredito) : Arredondar(valor * taxa / 100);
             resultado.Add(new PagamentoCalculado(p.Forma, valor, parcelas, taxa, valorTaxa, valor - valorTaxa, 0));
         }
         if (dinheiro > 0)
