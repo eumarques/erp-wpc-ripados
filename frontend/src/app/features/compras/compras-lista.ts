@@ -92,7 +92,7 @@ export class ComprasLista implements OnInit {
   protected tamanho = 25;
   private readonly digitou$ = new Subject<void>();
 
-  constructor() { this.digitou$.pipe(debounceTime(400), takeUntilDestroyed()).subscribe(() => this.recarregar(true)); }
+  constructor() { this.digitou$.pipe(debounceTime(250), takeUntilDestroyed()).subscribe(() => this.recarregar(true)); }
   async ngOnInit(): Promise<void> { await this.recarregar(); }
 
   protected digitou(): void { this.digitou$.next(); }

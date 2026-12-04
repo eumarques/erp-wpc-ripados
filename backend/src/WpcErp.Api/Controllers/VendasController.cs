@@ -45,6 +45,12 @@ public sealed class VendasController(ServicoVendas servico, ServicoConfiguracoes
     [Authorize(Policy = Permissoes.VendasCancelar)]
     public Task<VendaDetalheDto> Cancelar(Guid id, CancelarVendaRequest req, CancellationToken ct) =>
         servico.CancelarAsync(id, req.Motivo, ct);
+
+    /// <summary>Corrige venda antiga sem cliente. Mesma permissão do cancelamento (gestão de vendas).</summary>
+    [HttpPost("{id:guid}/cliente")]
+    [Authorize(Policy = Permissoes.VendasCancelar)]
+    public Task<VendaDetalheDto> VincularCliente(Guid id, VincularClienteRequest req, CancellationToken ct) =>
+        servico.VincularClienteAsync(id, req.ClienteId!.Value, ct);
 }
 
 [ApiController]

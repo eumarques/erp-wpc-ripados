@@ -59,7 +59,7 @@ export class VendasLista implements OnInit {
   private readonly numero$ = new Subject<void>();
 
   constructor() {
-    this.numero$.pipe(debounceTime(400), takeUntilDestroyed()).subscribe(() => this.recarregar(true));
+    this.numero$.pipe(debounceTime(250), takeUntilDestroyed()).subscribe(() => this.recarregar(true));
   }
 
   async ngOnInit(): Promise<void> { await this.recarregar(); }

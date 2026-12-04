@@ -13,6 +13,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { firstValueFrom } from 'rxjs';
 import { documentoValido, formatarDocumento, formatarTelefone, somenteDigitos, telefoneValido } from '../../core/formatacao';
 import { mensagemErro } from '../../core/http/erros';
+import { Mascara } from '../../core/mascara';
 import { EnderecoCampos, grupoEndereco } from '../../shared/endereco-campos';
 import { PedirDadosCliente } from '../../shared/pedir-dados-cliente';
 import { CadastrosService, Cliente, TipoPessoa, enderecoParaApi } from './cadastros.service';
@@ -22,7 +23,7 @@ import { CadastrosService, Cliente, TipoPessoa, enderecoParaApi } from './cadast
   selector: 'app-cliente-dialogo',
   imports: [
     ReactiveFormsModule, MatButtonModule, MatButtonToggleModule, MatCheckboxModule, MatDialogModule, MatExpansionModule,
-    MatFormFieldModule, MatInputModule, MatProgressBarModule, MatSlideToggleModule, EnderecoCampos, PedirDadosCliente,
+    MatFormFieldModule, MatInputModule, MatProgressBarModule, MatSlideToggleModule, EnderecoCampos, PedirDadosCliente, Mascara,
   ],
   templateUrl: './cliente-dialogo.html',
   styles: `form { padding-top: 8px; } .tipo { margin-bottom: 16px; } mat-expansion-panel { margin: 4px 0 12px; box-shadow: none !important; border: 1px solid var(--mat-sys-outline-variant); }
@@ -42,6 +43,7 @@ export class ClienteDialogo implements OnInit {
     tipoPessoa: ['Fisica' as TipoPessoa],
     nome: ['', [Validators.required, Validators.maxLength(150)]],
     documento: ['', documentoValido],
+    inscricaoEstadual: ['', Validators.pattern(/^\s*(isento|[\d.\-/ ]{2,20})\s*$/i)],
     telefone: ['', telefoneValido],
     email: ['', [Validators.email, Validators.maxLength(150)]],
     observacoes: ['', Validators.maxLength(1000)],
@@ -55,7 +57,8 @@ export class ClienteDialogo implements OnInit {
     try {
       const c = await firstValueFrom(this.servico.cliente(this.id));
       this.form.patchValue({
-        tipoPessoa: c.tipoPessoa, nome: c.nome, documento: formatarDocumento(c.documento), telefone: formatarTelefone(c.telefone),
+        tipoPessoa: c.tipoPessoa, nome: c.nome, documento: formatarDocumento(c.documento),
+        inscricaoEstadual: c.inscricaoEstadual ?? '', telefone: formatarTelefone(c.telefone),
         email: c.email ?? '', observacoes: c.observacoes ?? '', consentimentoLgpd: !!c.consentimentoLgpdEm, ativo: c.ativo,
       });
       this.endereco.patchValue(c.endereco);
@@ -66,18 +69,17 @@ export class ClienteDialogo implements OnInit {
     }
   }
 
-  protected formatarCampo(campo: 'documento' | 'telefone'): void {
-    const c = this.form.controls[campo];
-    c.setValue(campo === 'documento' ? formatarDocumento(c.value) : formatarTelefone(c.value));
-  }
-
   protected async salvar(): Promise<void> {
+    // IE escondida (pessoa física) não pode travar o formulário com um valor digitado antes de trocar o tipo.
+    if (this.form.controls.tipoPessoa.value !== 'Juridica') this.form.controls.inscricaoEstadual.setValue('');
     this.form.markAllAsTouched();
     this.endereco.markAllAsTouched();
     if (this.form.invalid || this.endereco.invalid || this.salvando()) return;
     const v = this.form.getRawValue();
     const dados = {
       nome: v.nome.trim(), tipoPessoa: v.tipoPessoa, documento: somenteDigitos(v.documento) || null,
+      // Pessoa física não tem IE: o campo some da tela e não é enviado.
+      inscricaoEstadual: v.tipoPessoa === 'Juridica' ? v.inscricaoEstadual.trim() || null : null,
       telefone: somenteDigitos(v.telefone) || null, email: v.email.trim() || null, observacoes: v.observacoes.trim() || null,
       consentimentoLgpd: v.consentimentoLgpd, ativo: v.ativo, endereco: enderecoParaApi(this.endereco.getRawValue()),
     };

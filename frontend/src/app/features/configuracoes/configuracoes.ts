@@ -9,6 +9,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { firstValueFrom } from 'rxjs';
 import { mensagemErro } from '../../core/http/erros';
+import { Mascara } from '../../core/mascara';
 import { TaxaCartao } from '../vendas/vendas.service';
 
 interface Configuracao { chave: string; valor: string; descricao: string; tipo: 'Percentual' | 'Inteiro' | 'Texto'; }
@@ -26,7 +27,7 @@ const CAMPOS: Record<string, { rotulo: string; ordem: number }> = {
 
 @Component({
   selector: 'app-configuracoes',
-  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressBarModule],
+  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressBarModule, Mascara],
   templateUrl: './configuracoes.html',
   styleUrl: './configuracoes.scss',
 })

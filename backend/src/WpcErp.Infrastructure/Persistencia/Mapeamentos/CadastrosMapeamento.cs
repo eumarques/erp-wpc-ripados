@@ -35,12 +35,23 @@ internal sealed class ProdutoMapeamento : IEntityTypeConfiguration<Produto>
     }
 }
 
+internal sealed class ProdutoFotoMapeamento : IEntityTypeConfiguration<ProdutoFoto>
+{
+    public void Configure(EntityTypeBuilder<ProdutoFoto> b)
+    {
+        b.HasKey(x => x.ProdutoId);
+        b.Property(x => x.TipoConteudo).HasMaxLength(20);
+        b.HasOne<Produto>().WithOne().HasForeignKey<ProdutoFoto>(x => x.ProdutoId); // produtos não são excluídos, só inativados
+    }
+}
+
 internal sealed class ClienteMapeamento : IEntityTypeConfiguration<Cliente>
 {
     public void Configure(EntityTypeBuilder<Cliente> b)
     {
         b.Property(x => x.Nome).HasMaxLength(150);
         b.Property(x => x.Documento).HasMaxLength(14);
+        b.Property(x => x.InscricaoEstadual).HasMaxLength(14);
         b.Property(x => x.Email).HasMaxLength(150);
         b.Property(x => x.Telefone).HasMaxLength(20);
         b.Property(x => x.Observacoes).HasMaxLength(1000);

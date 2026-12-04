@@ -9,12 +9,15 @@ export const TEXTO_DADOS_CLIENTE = [
   'Olá! 😊 Para fazermos o seu cadastro e calcularmos o frete, por favor preencha os dados abaixo e nos envie:', '',
   '👤 Nome / Razão Social: ',
   '🪪 CPF / CNPJ: ',
+  '🧾 Inscrição Estadual (só empresa, ou ISENTO): ',
   '📞 Telefone: ',
   '📧 E-mail: ',
-  '📍 Endereço (Rua e Número): ',
+  '📮 CEP: ',
+  '📍 Rua: ',
+  '🔢 Número: ',
+  '🏢 Complemento: ',
   '🏘️ Bairro: ',
-  '🏙️ Cidade / UF: ',
-  '📮 CEP: ', '',
+  '🏙️ Cidade / UF: ', '',
   'Obrigado! 🙏',
 ].join('\n');
 

@@ -50,6 +50,18 @@ public sealed class CalculadoraVendaTests
     }
 
     [Fact]
+    public void Desconto_pix_e_opcional_sem_ele_o_pix_paga_o_valor_cheio()
+    {
+        var itens = new List<ItemSolicitado> { new(P(200), 1) };
+        var r = CalculadoraVenda.Calcular(itens, 0, [new PagamentoSolicitado(FormaPagamento.Pix, 200)], Parametros,
+            podeDescontoAcimaLimite: false, aplicarDescontoPix: false);
+        Assert.True(r.Valido, string.Join(";", r.Pendencias));
+        Assert.Equal(0, r.DescontoPix);
+        Assert.Equal(200, r.Total);
+        Assert.Equal(190, r.TotalSePix); // o PDV ainda mostra quanto ficaria com o desconto
+    }
+
+    [Fact]
     public void Desconto_pix_incide_apos_o_desconto_manual_e_e_configuravel()
     {
         var parametros = Parametros with { DescontoPixPercentual = 10 };

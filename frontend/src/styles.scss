@@ -171,6 +171,14 @@ a, button, [role='button'], .clicavel { touch-action: manipulation; }
   margin: 8px 0;
 }
 
+// Foto pequena do produto (listas, PDV, buscas).
+.com-miniatura { display: inline-flex; align-items: center; gap: 10px; }
+.miniatura {
+  width: 40px; height: 40px; flex: none; border-radius: 8px; object-fit: cover;
+  border: 1px solid var(--mat-sys-outline-variant);
+  &.vazia { background: var(--mat-sys-surface-container); }
+}
+
 .numero, .tabular { font-variant-numeric: tabular-nums; }
 .numero, .mat-mdc-table .numero { text-align: right; white-space: nowrap; }
 // Cabeçalho ordenável de coluna numérica alinhado à direita.

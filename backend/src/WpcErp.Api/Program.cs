@@ -42,6 +42,12 @@ builder.Services.AddSeguranca(builder.Configuration, builder.Environment);
 builder.Services.AddControllers(o =>
         o.Filters.Add<ValidarAntiforgeryFiltro>()) // CSRF em todo POST/PUT/DELETE
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+builder.Services.AddMemoryCache();
+builder.Services.AddHttpClient<WpcErp.Api.Controllers.ConsultaCep>(c =>
+{
+    c.BaseAddress = new Uri(builder.Configuration["Cep:Url"] ?? "https://viacep.com.br/");
+    c.Timeout = TimeSpan.FromSeconds(5);
+});
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<TratadorExcecoes>();
 builder.Services.AddOpenApi();

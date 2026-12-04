@@ -120,6 +120,50 @@ public sealed class ServicoProdutos(IAppDbContext db, ServicoEstoque estoque, IA
         await auditoria.RegistrarAsync(ativo ? "Produto.Ativado" : "Produto.Desativado", nameof(Produto), p.Id.ToString(), ct: ct);
     }
 
+    /// <summary>Tamanho máximo da foto (o navegador já reduz para ~800 px antes de enviar).</summary>
+    public const int TamanhoMaximoFoto = 1024 * 1024;
+
+    public async Task<ProdutoFoto?> ObterFotoAsync(Guid id, CancellationToken ct) =>
+        await db.ProdutoFotos.AsNoTracking().FirstOrDefaultAsync(f => f.ProdutoId == id, ct);
+
+    /// <summary>Grava (ou troca) a foto. O tipo é conferido pelo conteúdo, não pelo cabeçalho enviado.</summary>
+    public async Task<ProdutoDto> SalvarFotoAsync(Guid id, byte[] conteudo, CancellationToken ct)
+    {
+        if (conteudo.Length == 0) throw new RegraNegocioException("Envie uma imagem.");
+        if (conteudo.Length > TamanhoMaximoFoto) throw new RegraNegocioException("A foto deve ter no máximo 1 MB.");
+        var tipo = TipoImagem(conteudo) ?? throw new RegraNegocioException("Formato não aceito: use JPG, PNG ou WebP.");
+
+        var p = await db.Produtos.Include(x => x.Categoria).FirstOrDefaultAsync(x => x.Id == id, ct)
+            ?? throw new NaoEncontradoException("Produto não encontrado.");
+        var foto = await db.ProdutoFotos.FirstOrDefaultAsync(f => f.ProdutoId == id, ct);
+        if (foto is null) db.ProdutoFotos.Add(new ProdutoFoto { ProdutoId = id, Conteudo = conteudo, TipoConteudo = tipo });
+        else { foto.Conteudo = conteudo; foto.TipoConteudo = tipo; }
+        p.FotoAtualizadaEm = DateTime.UtcNow;
+        await SalvarIgnorandoConcorrenciaDeSaldoAsync(ct);
+        await auditoria.RegistrarAsync("Produto.FotoAlterada", nameof(Produto), p.Id.ToString(),
+            valoresNovos: new { p.Sku, tipo, bytes = conteudo.Length }, ct: ct);
+        return Mapear(p, p.Categoria!.Nome, incluirCusto: false);
+    }
+
+    public async Task RemoverFotoAsync(Guid id, CancellationToken ct)
+    {
+        var p = await db.Produtos.FirstOrDefaultAsync(x => x.Id == id, ct)
+            ?? throw new NaoEncontradoException("Produto não encontrado.");
+        var foto = await db.ProdutoFotos.FirstOrDefaultAsync(f => f.ProdutoId == id, ct);
+        if (foto is null) return;
+        db.ProdutoFotos.Remove(foto);
+        p.FotoAtualizadaEm = null;
+        await SalvarIgnorandoConcorrenciaDeSaldoAsync(ct);
+        await auditoria.RegistrarAsync("Produto.FotoRemovida", nameof(Produto), p.Id.ToString(), ct: ct);
+    }
+
+    private static string? TipoImagem(byte[] b) =>
+        b.Length >= 3 && b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF ? "image/jpeg"
+        : b.Length >= 8 && b[0] == 0x89 && b[1] == 0x50 && b[2] == 0x4E && b[3] == 0x47 ? "image/png"
+        : b.Length >= 12 && b[0] == 'R' && b[1] == 'I' && b[2] == 'F' && b[3] == 'F'
+            && b[8] == 'W' && b[9] == 'E' && b[10] == 'B' && b[11] == 'P' ? "image/webp"
+        : null;
+
     /// <summary>
     /// A edição cadastral não mexe no saldo; se uma venda/ajuste alterou a linha nesse meio-tempo,
     /// atualiza o token de concorrência e grava de novo (o saldo não faz parte do UPDATE).
@@ -173,5 +217,5 @@ public sealed class ServicoProdutos(IAppDbContext db, ServicoEstoque estoque, IA
         incluirCusto ? p.CustoAquisicao : null,
         p.PrecoVenda,
         incluirCusto && p.PrecoVenda > 0 ? Math.Round((p.PrecoVenda - p.CustoAquisicao) / p.PrecoVenda * 100, 1) : null,
-        p.QuantidadeEstoque, p.EstoqueMinimo, p.AbaixoDoMinimo, p.Ativo);
+        p.QuantidadeEstoque, p.EstoqueMinimo, p.AbaixoDoMinimo, p.Ativo, p.FotoAtualizadaEm?.Ticks.ToString());
 }

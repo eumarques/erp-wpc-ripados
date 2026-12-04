@@ -14,7 +14,11 @@
         @for (p of sugestoes(); track p.id) {
           <mat-option [value]="p">
             <div class="sugestao">
-              <span><code>{{ p.sku }}</code> {{ p.nome }}</span>
+              <span class="com-miniatura">
+                @if (urlFoto(p); as src) { <img class="miniatura" [src]="src" alt="" width="40" height="40" /> }
+                @else { <span class="miniatura vazia" aria-hidden="true"></span> }
+                <span><code>{{ p.sku }}</code> {{ p.nome }}</span>
+              </span>
               <span class="texto-secundario">{{ p.precoVenda | currency }} · {{ p.quantidadeEstoque | number }} un</span>
             </div>
           </mat-option>
@@ -25,6 +29,8 @@
     <div class="carrinho">
       @for (linha of carrinho(); track linha.produto.id) {
         <div class="item">
+          <div class="produto-com-foto">
+          @if (urlFoto(linha.produto); as src) { <img class="miniatura" [src]="src" alt="" width="40" height="40" /> }
           <div class="descricao">
             <strong>{{ linha.produto.nome }}</strong>
             <span class="texto-secundario"><code>{{ linha.produto.sku }}</code> · {{ linha.produto.precoVenda | currency }} un</span>
@@ -45,6 +51,7 @@
             @if (linha.quantidade > linha.produto.quantidadeEstoque) {
               <span class="alerta"><mat-icon>warning</mat-icon> Disponível: {{ linha.produto.quantidadeEstoque | number }} un</span>
             }
+          </div>
           </div>
           <div class="quantidade">
             <button mat-icon-button type="button" (click)="alterarQuantidade(linha, linha.quantidade - 1)"
@@ -86,11 +93,11 @@
           <div class="cliente-selecionado">
             <mat-icon aria-hidden="true">person</mat-icon>
             <div><strong>{{ c.nome }}</strong>@if (c.documento) { <span class="texto-secundario"> · {{ c.documento }}</span> }</div>
-            <button mat-icon-button type="button" (click)="cliente.set(null)" aria-label="Remover cliente"><mat-icon>close</mat-icon></button>
+            <button mat-icon-button type="button" (click)="definirCliente(null)" aria-label="Remover cliente"><mat-icon>close</mat-icon></button>
           </div>
         } @else {
           <mat-form-field subscriptSizing="dynamic" class="campo-cliente">
-            <mat-label>Cliente (opcional)</mat-label>
+            <mat-label>Cliente (obrigatório)</mat-label>
             <mat-icon matPrefix>person_search</mat-icon>
             <input matInput [(ngModel)]="buscaCliente" (ngModelChange)="digitouCliente($event)" [matAutocomplete]="autoCliente"
                    placeholder="Nome, CPF ou telefone" autocomplete="off" />
@@ -105,6 +112,8 @@
           }
         }
       </div>
+    } @else {
+      <p class="pendencia" role="alert"><mat-icon aria-hidden="true">error</mat-icon> Toda venda precisa de cliente, e seu usuário não pode consultar clientes. Peça ao administrador.</p>
     }
 
     <div class="linha"><span>Subtotal</span><span>{{ (simulacao()?.subtotal ?? subtotalLocal()) | currency }}</span></div>
@@ -129,10 +138,16 @@
     }
 
     @if (simulacao(); as s) {
+      @if (formaEscolhida() === 'Pix' && s.totalSePix < s.subtotal - s.descontoManual) {
+        <mat-slide-toggle class="desconto-pix" [ngModel]="descontoPixAtivo()" (ngModelChange)="alternarDescontoPix($event)">
+          Dar {{ parametros()?.descontoPixPercentual | number: '1.0-2' }}% de desconto no PIX
+          @if (!descontoPixAtivo()) { <span class="texto-secundario">(fica {{ s.totalSePix | currency }})</span> }
+        </mat-slide-toggle>
+      }
       @if (s.descontoPix > 0) {
         <div class="linha pix"><span>Desconto PIX ({{ parametros()?.descontoPixPercentual | number: '1.0-2' }}%)</span><span>−{{ s.descontoPix | currency }}</span></div>
-      } @else if (s.totalSePix < s.total) {
-        <p class="dica pix">Pagando tudo no PIX: <strong>{{ s.totalSePix | currency }}</strong></p>
+      } @else if (formaEscolhida() !== 'Pix' && s.totalSePix < s.total) {
+        <p class="dica pix">No PIX pode sair por: <strong>{{ s.totalSePix | currency }}</strong> (com desconto)</p>
       }
     }
 

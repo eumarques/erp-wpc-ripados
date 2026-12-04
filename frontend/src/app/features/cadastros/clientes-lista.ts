@@ -55,7 +55,7 @@ export class ClientesLista implements OnInit {
   private readonly busca$ = new Subject<void>();
 
   constructor() {
-    this.busca$.pipe(debounceTime(300), takeUntilDestroyed()).subscribe(() => this.recarregar(true));
+    this.busca$.pipe(debounceTime(200), takeUntilDestroyed()).subscribe(() => this.recarregar(true));
   }
 
   async ngOnInit(): Promise<void> { await this.recarregar(); }

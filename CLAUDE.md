@@ -20,6 +20,7 @@ docker compose up -d --wait                                            # Postgre
 cd backend;  dotnet run --project src/WpcErp.Api --launch-profile http  # API http://localhost:5270
 cd frontend; npx ng serve                                              # UI  http://localhost:4200 (proxy /api)
 ```
+Uso diário na loja: atalho "ERP WPC (local)" → `ops/iniciar-local.ps1` (API em Release, UI em modo produção acessível na rede local).
 Testes: `dotnet test` em `backend/` · `npx ng test --watch=false` em `frontend/`.
 Segredos de dev ficam no user-secrets da API e no `.env` (fora do Git). 2FA de admin desligado só em Development.
 

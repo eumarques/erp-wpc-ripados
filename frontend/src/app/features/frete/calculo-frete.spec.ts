@@ -35,7 +35,8 @@ describe('textoFrete', () => {
   });
 
   it('mensagem de pedido de dados tem os campos para o cliente preencher', () => {
-    for (const campo of ['Nome / Razão Social', 'CPF / CNPJ', 'Telefone', 'E-mail', 'Endereço', 'Bairro', 'Cidade / UF', 'CEP'])
+    for (const campo of ['Nome / Razão Social', 'CPF / CNPJ', 'Inscrição Estadual', 'Telefone', 'E-mail', 'CEP', 'Rua',
+      'Número', 'Complemento', 'Bairro', 'Cidade / UF'])
       expect(TEXTO_DADOS_CLIENTE).toContain(campo);
     expect(TEXTO_DADOS_CLIENTE.split('\n').length).toBeGreaterThan(8);
   });

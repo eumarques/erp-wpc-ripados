@@ -21,7 +21,7 @@ public sealed record ClienteResumoDto(
 
 public sealed record ClienteDto(
     Guid Id, string Nome, TipoPessoa TipoPessoa, string? Documento, string? Email, string? Telefone, EnderecoDto Endereco,
-    string? Observacoes, DateTime? ConsentimentoLgpdEm, bool Ativo, DateTime CriadoEm);
+    string? Observacoes, DateTime? ConsentimentoLgpdEm, bool Ativo, DateTime CriadoEm, string? InscricaoEstadual = null);
 
 public sealed record SalvarClienteRequest(
     [Required(ErrorMessage = "Informe o nome."), MaxLength(150)] string Nome,
@@ -33,7 +33,9 @@ public sealed record SalvarClienteRequest(
     [MaxLength(1000)] string? Observacoes = null,
     /// <summary>Cliente autorizou o tratamento dos dados para fins comerciais.</summary>
     bool ConsentimentoLgpd = false,
-    bool Ativo = true);
+    bool Ativo = true,
+    /// <summary>Só pessoa jurídica: dígitos (com ou sem pontuação) ou "ISENTO".</summary>
+    [MaxLength(20)] string? InscricaoEstadual = null);
 
 public sealed record FiltroCadastro(string? Busca = null, bool? Ativo = true, int Pagina = 1, int Tamanho = 25);
 
@@ -73,6 +75,19 @@ public static class NormalizacaoCadastro
         var d = DocumentoFiscal.SomenteDigitos(v);
         if (d.Length == 0) return null;
         if (d.Length is < 10 or > 11) throw new RegraNegocioException("Telefone deve ter DDD + número (10 ou 11 dígitos).");
+        return d;
+    }
+
+    /// <summary>Inscrição Estadual: só para pessoa jurídica; "ISENTO" ou 2 a 14 dígitos.</summary>
+    public static string? InscricaoEstadual(string? v, TipoPessoa tipo)
+    {
+        var texto = Texto(v)?.ToUpperInvariant();
+        if (texto is null) return null;
+        if (tipo != TipoPessoa.Juridica) throw new RegraNegocioException("Inscrição Estadual só se aplica a pessoa jurídica.");
+        if (texto == "ISENTO") return texto;
+        var d = DocumentoFiscal.SomenteDigitos(texto);
+        if (d.Length is < 2 or > 14 || d.Length != texto.Count(char.IsLetterOrDigit))
+            throw new RegraNegocioException("Inscrição Estadual inválida: use somente números ou ISENTO.");
         return d;
     }
 

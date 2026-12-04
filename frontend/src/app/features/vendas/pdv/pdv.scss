@@ -249,3 +249,8 @@
     border: 1px solid var(--mat-sys-outline); border-radius: 6px; background: transparent; color: inherit;
   }
 }
+
+.desconto-pix { display: block; margin: 4px 0 8px; }
+
+/* Foto do produto ao lado da descrição no carrinho (um único item da grade). */
+.produto-com-foto { display: flex; align-items: center; gap: 10px; min-width: 0; }

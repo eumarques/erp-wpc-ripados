@@ -25,6 +25,8 @@ public sealed class Produto : Entidade
     public int QuantidadeEstoque { get; private set; }
     public int EstoqueMinimo { get; set; }
     public bool Ativo { get; set; } = true;
+    /// <summary>Quando a foto foi gravada (nulo = sem foto). Serve de versão na URL para o cache do navegador.</summary>
+    public DateTime? FotoAtualizadaEm { get; set; }
     /// <summary>Token de concorrência (coluna de sistema xmin do PostgreSQL).</summary>
     public uint Versao { get; set; }
 
@@ -89,12 +91,22 @@ public sealed class Produto : Entidade
 
 public enum TipoPessoa { Fisica = 1, Juridica = 2 }
 
+/// <summary>Foto do produto (1 por produto), em tabela própria para não pesar nas consultas de produtos.</summary>
+public sealed class ProdutoFoto
+{
+    public Guid ProdutoId { get; set; }
+    public required byte[] Conteudo { get; set; }
+    public required string TipoConteudo { get; set; }
+}
+
 public sealed class Cliente : Entidade
 {
     public required string Nome { get; set; }
     public TipoPessoa TipoPessoa { get; set; } = TipoPessoa.Fisica;
     /// <summary>CPF/CNPJ somente dígitos. Opcional (LGPD: coleta mínima).</summary>
     public string? Documento { get; set; }
+    /// <summary>Inscrição Estadual (só pessoa jurídica): somente dígitos, ou "ISENTO". Necessária para a NF-e.</summary>
+    public string? InscricaoEstadual { get; set; }
     public string? Email { get; set; }
     public string? Telefone { get; set; }
     public Endereco Endereco { get; set; } = new();

@@ -13,6 +13,13 @@ Status: **aprovada em 2026-11-25**
 - **Validação no backend com DataAnnotations** (nativo do ASP.NET Core) em vez de FluentValidation — sem dependência extra; regras de negócio ficam nos serviços.
 - **Angular 22** (standalone, signals, Vitest) + Angular Material 22; ícones `material-symbols` hospedados localmente (sem CDN externo); `qrcode` para o QR do 2FA.
 
+## 0.8 Ajustes pós-produção (2026-12)
+- **Consulta de CEP pela API** (`GET /api/cep/{cep}`, autenticado): a API consulta o ViaCEP (público, gratuito, sem chave) porque a CSP do frontend só permite `connect-src 'self'`. Só o CEP sai do sistema; cache de 1 dia em memória; timeout de 5 s; serviço fora do ar → 503 e o usuário preenche à mão. URL configurável em `Cep:Url` (nos testes aponta para porta fechada).
+- **Inscrição Estadual do cliente** (`Clientes.InscricaoEstadual`): só pessoa jurídica; dígitos ou `ISENTO`. Preparação para NF-e (ainda não implementada).
+- **Cliente obrigatório na venda:** `SimularAsync` devolve a pendência "Selecione o cliente da venda." e `RegistrarAsync` recusa (400) venda sem `ClienteId`. Vendas antigas sem cliente: `POST /api/vendas/{id}/cliente` (política `Vendas.Cancelar`) só preenche o cliente — não troca, não mexe em valores/estoque/financeiro — e registra `Venda.ClienteVinculado` na auditoria.
+- **Foto do produto** (`ProdutoFotos`, 1 por produto, `bytea`): fica no banco para entrar no mesmo backup. Tabela separada para não pesar nas consultas; `Produtos.FotoAtualizadaEm` vira `fotoVersao` no DTO e vai na URL (`GET /api/produtos/{id}/foto?v=…`, cache `private, immutable`). Envio `PUT` com corpo bruto (até 1 MB, tipo conferido pelos bytes: JPEG/PNG/WebP), política `Produtos.Gerenciar`, auditado. O navegador reduz para 800 px (JPEG 85%) e a prévia usa data URL (a CSP não aceita `blob:`).
+- **Backup local** (`ops/backup-local.ps1`): `pg_dump` do banco de desenvolvimento/loja em `backups/`, conferido com `pg_restore -l`, cópia opcional para pasta externa (`-Destino`), retenção de 30 arquivos.
+
 ## 0.7 Produção e auditoria (etapa 9)
 - **Registros imutáveis no banco:** gatilhos PostgreSQL rejeitam UPDATE/DELETE em `LogsAuditoria`, `MovimentacoesEstoque` e `LancamentosFinanceiros` (correções são sempre lançamentos inversos). A consulta de auditoria é somente leitura.
 - **Topologia:** nginx (único serviço com portas 80/443) → API (8080, rede interna) → PostgreSQL (sem porta publicada). `Proxy__Ativo=true` liga ForwardedHeaders para o IP real chegar à auditoria e ao rate limit.

@@ -27,6 +27,7 @@ public sealed class FabricaApi(string conexao, int loginPorMinuto) : WebApplicat
         builder.UseSetting("AdminInicial:Senha", AdminInicialSenha);
         builder.UseSetting("LimiteRequisicoes:LoginPorMinuto", loginPorMinuto.ToString());
         builder.UseSetting("LimiteRequisicoes:GlobalPorMinuto", "100000");
+        builder.UseSetting("Cep:Url", "http://127.0.0.1:9/"); // sem internet nos testes: simula serviço de CEP fora do ar
         builder.ConfigureServices(s => s.AddLogging(l => l.AddProvider(new ColetorErros(Erros))));
     }
 
@@ -62,7 +63,17 @@ public sealed class ApiFixture : IAsyncLifetime
         Fabrica = new FabricaApi(Conexao, loginPorMinuto: 100000);
         _ = Fabrica.Server; // inicia a aplicação (executa o seed)
         await GarantirCaixaAbertoAsync();
+        await using (var db = new AppDbContext(options, TimeProvider.System))
+        {
+            var cliente = new Domain.Cadastros.Cliente { Nome = "Cliente das vendas de teste" };
+            db.Clientes.Add(cliente);
+            await db.SaveChangesAsync();
+            ClienteVendaId = cliente.Id;
+        }
     }
+
+    /// <summary>Toda venda exige cliente: os testes que não tratam de cliente usam este.</summary>
+    public Guid ClienteVendaId { get; private set; }
 
     /// <summary>Vendas/estornos em dinheiro exigem caixa aberto; os testes compartilham um caixa.</summary>
     public async Task GarantirCaixaAbertoAsync()

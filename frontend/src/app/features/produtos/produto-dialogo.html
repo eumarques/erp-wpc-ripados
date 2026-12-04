@@ -65,6 +65,21 @@
         </mat-form-field>
       }
     </div>
+    <div class="foto">
+      @if (previa(); as src) {
+        <img [src]="src" alt="Foto do produto" width="96" height="96" />
+      } @else {
+        <div class="sem-foto" aria-hidden="true"><mat-icon>image</mat-icon></div>
+      }
+      <div class="foto-acoes">
+        <button mat-stroked-button type="button" (click)="seletorFoto.click()">
+          <mat-icon>photo_camera</mat-icon> {{ previa() ? 'Trocar foto' : 'Adicionar foto' }}
+        </button>
+        @if (previa()) { <button mat-button type="button" (click)="tirarFoto()">Remover</button> }
+        <input #seletorFoto type="file" accept="image/jpeg,image/png,image/webp" hidden (change)="escolherFoto(seletorFoto)" />
+        <span class="texto-secundario">Opcional. A foto é reduzida automaticamente.</span>
+      </div>
+    </div>
     @if (edicao) {
       <p class="texto-secundario">O saldo em estoque não é editado aqui: use “Ajustar estoque”, compras ou vendas.</p>
     }

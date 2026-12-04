@@ -10,7 +10,8 @@
           <mat-label>{{ rotulo(c) }}</mat-label>
           <mat-hint>{{ c.descricao }}</mat-hint>
           @if (c.tipo === 'Texto') {
-            <input matInput [(ngModel)]="c.valor" [name]="c.chave" maxlength="150" />
+            <input matInput [(ngModel)]="c.valor" [name]="c.chave" maxlength="150"
+                   [appMascara]="c.chave === 'Empresa.Documento' ? 'cnpj' : null" />
           } @else {
             <input matInput type="number" inputmode="decimal" [(ngModel)]="c.valor" [name]="c.chave"
                    [step]="c.tipo === 'Percentual' ? '0.01' : '1'" min="0" [max]="c.tipo === 'Percentual' ? 100 : 24" />

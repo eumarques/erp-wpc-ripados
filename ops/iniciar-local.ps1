@@ -6,7 +6,7 @@ $raiz = Split-Path -Parent $PSScriptRoot
 $Host.UI.RawUI.WindowTitle = 'ERP WPC - iniciando'
 
 function Test-Porta([int]$porta) {
-    # O ng serve escuta só em ::1 (IPv6); por isso testa os dois endereços.
+    # O ng serve pode escutar só em ::1 (IPv6) ou em 0.0.0.0 (IPv4); por isso testa os dois endereços.
     foreach ($ip in '127.0.0.1', '::1') {
         try { $c = New-Object Net.Sockets.TcpClient($ip, $porta); $c.Close(); return $true } catch { }
     }
@@ -22,6 +22,11 @@ function Wait-Porta([int]$porta, [string]$nome, [int]$segundos) {
 }
 
 try {
+    # 0) Navegador já no clique: se a interface está no ar, vai direto; senão abre a página
+    #    "Iniciando..." (ops/carregando.html), que entra no sistema sozinha quando ele responder.
+    if (Test-Porta 4200) { Start-Process 'http://localhost:4200' }
+    else { Start-Process (Join-Path $PSScriptRoot 'carregando.html') }
+
     # 1) Docker Desktop
     docker info *> $null
     if ($LASTEXITCODE -ne 0) {
@@ -43,23 +48,25 @@ try {
     $ok = $LASTEXITCODE; Pop-Location
     if ($ok -ne 0) { throw 'Falha ao subir o banco (docker compose).' }
 
-    # 3) API (janela própria)
+    # 3) API (janela própria). Release: código otimizado e não trava bin/Debug usado pelos testes.
     if (Test-Porta 5270) { Write-Host 'API já está rodando.' }
     else {
         Start-Process powershell -WorkingDirectory "$raiz\backend" -ArgumentList '-NoExit', '-Command',
-            "`$Host.UI.RawUI.WindowTitle='ERP WPC - API'; dotnet run --project src/WpcErp.Api --launch-profile http"
+            "`$Host.UI.RawUI.WindowTitle='ERP WPC - API'; dotnet run -c Release --project src/WpcErp.Api --launch-profile http"
     }
 
-    # 4) Interface (janela própria)
+    # 4) Interface (janela própria).
+    #    --configuration production: JavaScript otimizado (sem as verificações extras do modo dev).
+    #    --host '::': IPv6 + IPv4 ao mesmo tempo — 'localhost' conecta na hora e os vendedores
+    #    da rede local continuam acessando pelo IP do PC.
     if (Test-Porta 4200) { Write-Host 'Interface já está rodando.' }
     else {
         Start-Process powershell -WorkingDirectory "$raiz\frontend" -ArgumentList '-NoExit', '-Command',
-            "`$Host.UI.RawUI.WindowTitle='ERP WPC - Interface'; npx ng serve"
+            "`$Host.UI.RawUI.WindowTitle='ERP WPC - Interface'; npx ng serve --configuration production --host '::'"
     }
 
     Wait-Porta 5270 'API' 180
     Wait-Porta 4200 'Interface' 240
-    Start-Process 'http://localhost:4200'
     Write-Host 'Sistema no ar: http://localhost:4200  (para parar, feche as janelas "ERP WPC - API" e "ERP WPC - Interface")' -ForegroundColor Green
     Start-Sleep -Seconds 5
 }

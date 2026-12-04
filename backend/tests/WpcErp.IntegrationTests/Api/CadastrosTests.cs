@@ -62,6 +62,33 @@ public sealed class CadastrosTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Inscricao_estadual_so_para_pessoa_juridica_numeros_ou_isento()
+    {
+        using var c = await LogarAsync(Permissoes.ClientesVisualizar, Permissoes.ClientesGerenciar);
+
+        var pj = await Json(await c.PostAsync("/api/clientes", new { nome = "Empresa A", tipoPessoa = "Juridica", inscricaoEstadual = "90.123.456-78" }));
+        Assert.Equal("9012345678", pj.GetProperty("inscricaoEstadual").GetString());
+
+        var isento = await Json(await c.PostAsync("/api/clientes", new { nome = "Empresa B", tipoPessoa = "Juridica", inscricaoEstadual = " isento " }));
+        Assert.Equal("ISENTO", isento.GetProperty("inscricaoEstadual").GetString());
+
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await c.PostAsync("/api/clientes", new { nome = "Pessoa", tipoPessoa = "Fisica", inscricaoEstadual = "123456" })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await c.PostAsync("/api/clientes", new { nome = "Empresa C", tipoPessoa = "Juridica", inscricaoEstadual = "12AB34" })).StatusCode);
+    }
+
+    [Fact]
+    public async Task Cep_valida_formato_e_avisa_quando_servico_esta_fora()
+    {
+        using var c = await LogarAsync(Permissoes.ClientesVisualizar);
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.Http.GetAsync("/api/cep/123")).StatusCode);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, (await c.Http.GetAsync("/api/cep/86071-140")).StatusCode);
+        using var anonimo = api.NovoCliente();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anonimo.Http.GetAsync("/api/cep/86071140")).StatusCode);
+    }
+
+    [Fact]
     public async Task Quem_so_consulta_ve_cpf_mascarado_e_nao_altera()
     {
         using var gerente = await LogarAsync(Permissoes.ClientesVisualizar, Permissoes.ClientesGerenciar);

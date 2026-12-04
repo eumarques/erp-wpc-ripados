@@ -14,11 +14,13 @@ export interface ClienteResumo {
 export interface Cliente {
   id: string; nome: string; tipoPessoa: TipoPessoa; documento: string | null; email: string | null; telefone: string | null;
   endereco: Endereco; observacoes: string | null; consentimentoLgpdEm: string | null; ativo: boolean; criadoEm: string;
+  inscricaoEstadual: string | null;
 }
 
 export interface SalvarCliente {
   nome: string; tipoPessoa: TipoPessoa; documento: string | null; email: string | null; telefone: string | null;
   endereco: Partial<Endereco>; observacoes: string | null; consentimentoLgpd: boolean; ativo: boolean;
+  inscricaoEstadual: string | null;
 }
 
 export interface FornecedorResumo {

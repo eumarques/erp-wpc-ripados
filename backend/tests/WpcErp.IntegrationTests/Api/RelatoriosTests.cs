@@ -32,7 +32,7 @@ public sealed class RelatoriosTests(ApiFixture api)
         {
             sku = "R-" + Guid.NewGuid().ToString("N")[..6], nome, categoriaId = cat, custoAquisicao = 30, precoVenda = 100, estoqueMinimo = 0, estoqueInicial = 10,
         }))).GetProperty("id").GetGuid();
-        object Venda(int q) => new { itens = new[] { new { produtoId = prod, quantidade = q } }, desconto = 0,
+        object Venda(int q) => new { itens = new[] { new { produtoId = prod, quantidade = q } }, desconto = 0, clienteId = api.ClienteVendaId,
             pagamentos = new[] { new { forma = "Pix", valor = 95 * q, parcelas = 1 } } };
         (await c.PostAsync("/api/vendas", Venda(2))).EnsureSuccessStatusCode();
         var cancelada = (await Json(await c.PostAsync("/api/vendas", Venda(1)))).GetProperty("id").GetGuid();
@@ -82,7 +82,7 @@ public sealed class RelatoriosTests(ApiFixture api)
         // R$ 100 no crédito 1x a 3%: o cliente paga R$ 103, mas o acréscimo só repassa a taxa.
         var venda = await Json(await c.PostAsync("/api/vendas", new
         {
-            itens = new[] { new { produtoId = prod, quantidade = 1 } }, desconto = 0,
+            itens = new[] { new { produtoId = prod, quantidade = 1 } }, desconto = 0, clienteId = api.ClienteVendaId,
             pagamentos = new[] { new { forma = "Credito", valor = 103, parcelas = 1 } },
         }));
         Assert.Equal(103m, venda.GetProperty("total").GetDecimal());
@@ -117,7 +117,7 @@ public sealed class RelatoriosTests(ApiFixture api)
             sku = "C-" + Guid.NewGuid().ToString("N")[..6], codigoCor = "Imbuia", categoriaId = cat,
             custoAquisicao = 30, precoVenda = 100, estoqueMinimo = 0, estoqueInicial = 10,
         }))).GetProperty("id").GetGuid();
-        object Venda() => new { itens = new[] { new { produtoId = prod, quantidade = 1 } }, desconto = 0,
+        object Venda() => new { itens = new[] { new { produtoId = prod, quantidade = 1 } }, desconto = 0, clienteId = api.ClienteVendaId,
             pagamentos = new[] { new { forma = "Pix", valor = 95, parcelas = 1 } } };
 
         using var v = api.NovoCliente();

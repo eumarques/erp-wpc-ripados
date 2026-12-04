@@ -88,7 +88,7 @@ export class FornecedoresLista implements OnInit {
   protected tamanho = 25;
   private readonly busca$ = new Subject<void>();
 
-  constructor() { this.busca$.pipe(debounceTime(300), takeUntilDestroyed()).subscribe(() => this.recarregar(true)); }
+  constructor() { this.busca$.pipe(debounceTime(200), takeUntilDestroyed()).subscribe(() => this.recarregar(true)); }
 
   async ngOnInit(): Promise<void> { await this.recarregar(); }
 

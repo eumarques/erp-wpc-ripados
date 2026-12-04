@@ -59,8 +59,8 @@ public sealed class VendasTests(ApiFixture api)
         return (await Json(r)).GetProperty("id").GetGuid();
     }
 
-    private static object Venda(Guid produto, int qtd, decimal desconto, params object[] pagamentos) =>
-        new { itens = new[] { new { produtoId = produto, quantidade = qtd } }, desconto, pagamentos };
+    private object Venda(Guid produto, int qtd, decimal desconto, params object[] pagamentos) =>
+        new { itens = new[] { new { produtoId = produto, quantidade = qtd } }, desconto, pagamentos, clienteId = api.ClienteVendaId };
 
     private static async Task<int> EstoqueAsync(ClienteApi c, Guid produto) =>
         (await Json(await c.Http.GetAsync($"/api/produtos/{produto}"))).GetProperty("quantidadeEstoque").GetInt32();
@@ -241,5 +241,42 @@ public sealed class VendasTests(ApiFixture api)
             (await vendedor.PutAsync("/api/configuracoes/Vendas.DescontoPixPercentual", new { valor = "50" })).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest,
             (await admin.PutAsync("/api/configuracoes/Vendas.DescontoPixPercentual", new { valor = "150" })).StatusCode);
+    }
+
+    [Fact]
+    public async Task Venda_exige_cliente_e_venda_antiga_sem_cliente_pode_ser_vinculada_uma_vez()
+    {
+        using var admin = await AdminAsync();
+        var produto = await CriarProdutoAsync(admin, preco: 10, estoque: 5);
+        var semCliente = new
+        {
+            itens = new[] { new { produtoId = produto, quantidade = 1 } }, desconto = 0,
+            pagamentos = new[] { new { forma = "Dinheiro", valor = 10, parcelas = 1 } },
+        };
+
+        var sim = await Json(await admin.PostAsync("/api/vendas/simular", semCliente));
+        Assert.Contains("Selecione o cliente da venda.", sim.GetProperty("pendencias").EnumerateArray().Select(p => p.GetString()));
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsync("/api/vendas", semCliente)).StatusCode);
+        Assert.Equal(5, await EstoqueAsync(admin, produto)); // nada foi gravado
+
+        // Simula uma venda antiga (de antes da regra) sem cliente.
+        var id = (await Json(await admin.PostAsync("/api/vendas", Venda(produto, 1, 0, new { forma = "Dinheiro", valor = 10 }))))
+            .GetProperty("id").GetGuid();
+        await using (var db = Db())
+            await db.Vendas.Where(v => v.Id == id).ExecuteUpdateAsync(s => s.SetProperty(v => v.ClienteId, (Guid?)null));
+
+        using var vendedor = await VendedorAsync();
+        Assert.Equal(HttpStatusCode.Forbidden,
+            (await vendedor.PostAsync($"/api/vendas/{id}/cliente", new { clienteId = api.ClienteVendaId })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await admin.PostAsync($"/api/vendas/{id}/cliente", new { clienteId = Guid.NewGuid() })).StatusCode);
+
+        var vinculada = await Json(await admin.PostAsync($"/api/vendas/{id}/cliente", new { clienteId = api.ClienteVendaId }));
+        Assert.Equal(api.ClienteVendaId, vinculada.GetProperty("clienteId").GetGuid());
+        Assert.Equal(4, await EstoqueAsync(admin, produto)); // estoque não muda
+        Assert.Equal(HttpStatusCode.BadRequest, // não troca cliente já informado
+            (await admin.PostAsync($"/api/vendas/{id}/cliente", new { clienteId = api.ClienteVendaId })).StatusCode);
+        await using (var db = Db())
+            Assert.True(await db.LogsAuditoria.AnyAsync(l => l.Acao == "Venda.ClienteVinculado" && l.EntidadeId == id.ToString()));
     }
 }

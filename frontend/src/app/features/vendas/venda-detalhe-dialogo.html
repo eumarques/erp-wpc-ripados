@@ -11,6 +11,26 @@
       @if (v.clienteNome) { · Cliente: {{ v.clienteNome }} }
     </p>
 
+    @if (!v.clienteId) {
+      <div class="sem-cliente">
+        <p><mat-icon aria-hidden="true">person_off</mat-icon> Venda registrada sem cliente.</p>
+        @if (podeCancelar) {
+          <mat-form-field subscriptSizing="dynamic" class="campo-cliente">
+            <mat-label>Vincular cliente</mat-label>
+            <mat-icon matPrefix>person_search</mat-icon>
+            <input matInput [formControl]="buscaCliente" [matAutocomplete]="autoCliente" placeholder="Nome, CPF ou telefone"
+                   autocomplete="off" [readonly]="processando()" />
+            <mat-autocomplete #autoCliente="matAutocomplete" (optionSelected)="vincularCliente($event.option.value)"
+                              [displayWith]="nomeCliente">
+              @for (c of sugestoesClientes(); track c.id) {
+                <mat-option [value]="c">{{ c.nome }} <span class="texto-secundario">{{ c.documentoMascarado ?? '' }}</span></mat-option>
+              }
+            </mat-autocomplete>
+          </mat-form-field>
+        }
+      </div>
+    }
+
     @if (v.status === 'Cancelada') {
       <div class="cancelamento">
         <mat-icon>block</mat-icon>

@@ -12,13 +12,14 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Subject, catchError, debounceTime, firstValueFrom, of, switchMap, tap } from 'rxjs';
 import { SessaoService } from '../../../core/auth/sessao.service';
 import { Permissao } from '../../../core/auth/permissoes';
 import { mensagemErro } from '../../../core/http/erros';
-import { Produto, ProdutosService, descreverEmCaixas } from '../../produtos/produtos.service';
+import { Produto, ProdutosService, descreverEmCaixas, urlFoto } from '../../produtos/produtos.service';
 import {
   FormaPagamento, ICONE_FORMA, ParametrosVenda, ROTULO_FORMA, Simulacao, VendaRequest, VendasService,
 } from '../vendas.service';
@@ -44,7 +45,7 @@ const arredondar = (v: number) => Math.round((v + Number.EPSILON) * 100) / 100;
   imports: [
     CurrencyPipe, DecimalPipe, FormsModule, RouterLink, MatAutocompleteModule, MatButtonModule, MatButtonToggleModule,
     MatFormFieldModule, MatIconModule, MatInputModule, MatProgressBarModule, MatProgressSpinnerModule, MatSelectModule,
-    MatTooltipModule,
+    MatTooltipModule, MatSlideToggleModule,
   ],
   templateUrl: './pdv.html',
   styleUrl: './pdv.scss',
@@ -73,12 +74,15 @@ export class Pdv implements OnInit {
   /** Regra da loja: uma forma de pagamento por venda; desconto manual só no PIX. */
   protected readonly formaEscolhida = computed(() => this.pagamentos()[0]?.forma ?? null);
   protected readonly descontoLiberado = computed(() => this.formaEscolhida() === 'Pix');
+  /** Desconto PIX (configuração, ex.: 5%) é opcional: o operador liga quando quiser conceder. Começa desligado. */
+  protected readonly descontoPixAtivo = signal(false);
   protected readonly simulacao = signal<Simulacao | null>(null);
   protected readonly simulando = signal(false);
   protected readonly finalizando = signal(false);
   protected readonly sugestoes = signal<Produto[]>([]);
+  protected readonly urlFoto = urlFoto;
 
-  // ---------- Cliente (opcional) ----------
+  // ---------- Cliente (obrigatório: o servidor recusa venda sem cliente) ----------
   protected readonly podeConsultarClientes = this.sessao.pode(Permissao.ClientesVisualizar);
   protected readonly podeCadastrarCliente = this.sessao.pode(Permissao.ClientesGerenciar);
   protected readonly cliente = signal<{ id: string; nome: string; documento: string | null } | null>(null);
@@ -298,15 +302,20 @@ export class Pdv implements OnInit {
 
   protected selecionarCliente(e: MatAutocompleteSelectedEvent): void {
     const c = e.option.value as ClienteResumo;
-    this.cliente.set({ id: c.id, nome: c.nome, documento: c.documentoMascarado });
+    this.definirCliente({ id: c.id, nome: c.nome, documento: c.documentoMascarado });
     this.buscaCliente = '';
     this.sugestoesClientes.set([]);
   }
 
   protected novoCliente(): void {
     this.dialogo.open(ClienteDialogo, { data: null, width: '720px', maxWidth: '95vw' }).afterClosed().subscribe(c => {
-      if (c) this.cliente.set({ id: c.id, nome: c.nome, documento: c.documento });
+      if (c) this.definirCliente({ id: c.id, nome: c.nome, documento: c.documento });
     });
+  }
+
+  protected definirCliente(c: { id: string; nome: string; documento: string | null } | null): void {
+    this.cliente.set(c);
+    this.alterou(); // a pendência "Selecione o cliente" vem da simulação
   }
 
   // ---------- Desconto ----------
@@ -323,8 +332,8 @@ export class Pdv implements OnInit {
   protected adicionarPagamento(forma: FormaPagamento): void {
     const s = this.simulacao();
     if (forma !== 'Pix') this.descontoValor = 0; // desconto manual só vale no PIX
-    // Valor sugerido: total já com o desconto PIX quando for PIX; o desconto manual é recalculado na simulação.
-    const valor = s ? (forma === 'Pix' ? s.totalSePix : s.subtotal) : 0;
+    // Valor sugerido: no PIX, já com o desconto PIX se estiver ligado; a simulação acerta o valor final.
+    const valor = s ? (forma === 'Pix' && this.descontoPixAtivo() ? s.totalSePix : s.subtotal - s.descontoManual) : 0;
     this.pagamentos.set([{ id: this.proximoId++, forma, valor: arredondar(Math.max(0, valor)), parcelas: 1, automatico: true }]);
     this.alterou();
   }
@@ -350,7 +359,8 @@ export class Pdv implements OnInit {
   private sincronizarPagamentoAutomatico(s: Simulacao): void {
     const lista = this.pagamentos();
     if (lista.length !== 1 || !lista[0].automatico || lista[0].forma === 'Dinheiro') return;
-    const alvo = lista[0].forma === 'Pix' ? s.totalSePix : s.total;
+    // O total da simulação já reflete a escolha do desconto PIX (ligado ou não).
+    const alvo = s.total;
     if (arredondar(lista[0].valor) !== arredondar(alvo)) {
       this.pagamentos.set([{ ...lista[0], valor: arredondar(alvo) }]);
       this.alterou();
@@ -360,6 +370,12 @@ export class Pdv implements OnInit {
   // ---------- Finalização ----------
 
   protected alterou(): void { this.mudancas$.next(); }
+
+  protected alternarDescontoPix(ativo: boolean): void {
+    this.descontoPixAtivo.set(ativo);
+    // Pagamento automático acompanha o novo total quando a simulação voltar.
+    this.alterou();
+  }
 
   protected async finalizar(): Promise<void> {
     if (!this.podeFinalizar()) return;
@@ -384,6 +400,7 @@ export class Pdv implements OnInit {
     this.pagamentos.set([]);
     this.simulacao.set(null);
     this.descontoValor = 0;
+    this.descontoPixAtivo.set(false);
     this.observacao = '';
     this.justificativaNegativo = '';
     this.cliente.set(null);
@@ -401,6 +418,7 @@ export class Pdv implements OnInit {
       clienteId: this.cliente()?.id ?? null,
       observacao: this.observacao.trim() || null,
       justificativaEstoqueNegativo: this.justificativaNegativo.trim() || null,
+      aplicarDescontoPix: this.descontoPixAtivo(),
     };
   }
 

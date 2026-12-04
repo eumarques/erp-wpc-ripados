@@ -10,13 +10,14 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { firstValueFrom } from 'rxjs';
 import { documentoValido, formatarDocumento, formatarTelefone, somenteDigitos, telefoneValido } from '../../core/formatacao';
 import { mensagemErro } from '../../core/http/erros';
+import { Mascara } from '../../core/mascara';
 import { EnderecoCampos, grupoEndereco } from '../../shared/endereco-campos';
 import { CadastrosService, Fornecedor, enderecoParaApi } from './cadastros.service';
 
 @Component({
   selector: 'app-fornecedor-dialogo',
   imports: [ReactiveFormsModule, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatProgressBarModule,
-    MatSlideToggleModule, EnderecoCampos],
+    MatSlideToggleModule, EnderecoCampos, Mascara],
   template: `
     <h2 mat-dialog-title>{{ id ? 'Editar fornecedor' : 'Novo fornecedor' }}</h2>
     <mat-dialog-content>
@@ -29,10 +30,11 @@ import { CadastrosService, Fornecedor, enderecoParaApi } from './cadastros.servi
         </div>
         <div class="linha-campos">
           <mat-form-field><mat-label>CNPJ / CPF</mat-label>
-            <input matInput formControlName="documento" inputmode="numeric" maxlength="18" (blur)="formatar('documento')" />
+            <input matInput formControlName="documento" inputmode="numeric" maxlength="18" appMascara="documento" />
             <mat-error>{{ form.controls.documento.errors?.['documento'] }}</mat-error></mat-form-field>
           <mat-form-field><mat-label>Telefone</mat-label>
-            <input matInput formControlName="telefone" type="tel" maxlength="16" (blur)="formatar('telefone')" />
+            <input matInput formControlName="telefone" type="tel" inputmode="tel" maxlength="15" appMascara="telefone"
+                   placeholder="(00) 00000-0000" />
             <mat-error>DDD + número (10 ou 11 dígitos).</mat-error></mat-form-field>
           <mat-form-field><mat-label>E-mail</mat-label><input matInput formControlName="email" type="email" />
             <mat-error>E-mail inválido.</mat-error></mat-form-field>
@@ -88,11 +90,6 @@ export class FornecedorDialogo implements OnInit {
     } finally {
       this.carregando.set(false);
     }
-  }
-
-  protected formatar(campo: 'documento' | 'telefone'): void {
-    const c = this.form.controls[campo];
-    c.setValue(campo === 'documento' ? formatarDocumento(c.value) : formatarTelefone(c.value));
   }
 
   protected async salvar(): Promise<void> {

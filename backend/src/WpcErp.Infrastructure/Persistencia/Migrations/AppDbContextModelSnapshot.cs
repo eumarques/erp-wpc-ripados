@@ -218,6 +218,10 @@ namespace WpcErp.Infrastructure.Persistencia.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("character varying(150)");
 
+                    b.Property<string>("InscricaoEstadual")
+                        .HasMaxLength(14)
+                        .HasColumnType("character varying(14)");
+
                     b.Property<string>("Nome")
                         .IsRequired()
                         .HasMaxLength(150)
@@ -335,6 +339,9 @@ namespace WpcErp.Infrastructure.Persistencia.Migrations
                     b.Property<int>("EstoqueMinimo")
                         .HasColumnType("integer");
 
+                    b.Property<DateTime?>("FotoAtualizadaEm")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("Nome")
                         .IsRequired()
                         .HasMaxLength(150)
@@ -380,6 +387,25 @@ namespace WpcErp.Infrastructure.Persistencia.Migrations
 
                             t.HasCheckConstraint("CK_Produtos_UnidadesPorCaixa", "\"UnidadesPorCaixa\" IS NULL OR \"UnidadesPorCaixa\" > 0");
                         });
+                });
+
+            modelBuilder.Entity("WpcErp.Domain.Cadastros.ProdutoFoto", b =>
+                {
+                    b.Property<Guid>("ProdutoId")
+                        .HasColumnType("uuid");
+
+                    b.Property<byte[]>("Conteudo")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("TipoConteudo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("ProdutoId");
+
+                    b.ToTable("ProdutoFotos");
                 });
 
             modelBuilder.Entity("WpcErp.Domain.Compras.Compra", b =>
@@ -1636,6 +1662,15 @@ namespace WpcErp.Infrastructure.Persistencia.Migrations
                         .IsRequired();
 
                     b.Navigation("Categoria");
+                });
+
+            modelBuilder.Entity("WpcErp.Domain.Cadastros.ProdutoFoto", b =>
+                {
+                    b.HasOne("WpcErp.Domain.Cadastros.Produto", null)
+                        .WithOne()
+                        .HasForeignKey("WpcErp.Domain.Cadastros.ProdutoFoto", "ProdutoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("WpcErp.Domain.Compras.Compra", b =>

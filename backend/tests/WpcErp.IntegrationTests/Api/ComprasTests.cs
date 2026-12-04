@@ -95,7 +95,7 @@ public sealed class ComprasTests(ApiFixture api)
         }))).GetProperty("id").GetGuid();
         (await c.PostAsync("/api/vendas", new
         {
-            itens = new[] { new { produtoId = prod, quantidade = 2 } }, desconto = 0,
+            itens = new[] { new { produtoId = prod, quantidade = 2 } }, desconto = 0, clienteId = api.ClienteVendaId,
             pagamentos = new[] { new { forma = "Dinheiro", valor = 240, parcelas = 1 } },
         })).EnsureSuccessStatusCode();
 

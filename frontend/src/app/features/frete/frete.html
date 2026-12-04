@@ -13,7 +13,8 @@
       <div class="linha-campos">
         <mat-form-field>
           <mat-label>CNPJ remetente (quem envia)</mat-label>
-          <input matInput name="cnpjRemetente" [ngModel]="d.cnpjRemetente" (ngModelChange)="alterar({ cnpjRemetente: $event })" />
+          <input matInput name="cnpjRemetente" [ngModel]="d.cnpjRemetente" (ngModelChange)="alterar({ cnpjRemetente: $event })"
+                 inputmode="numeric" maxlength="18" appMascara="documento" />
         </mat-form-field>
         <mat-form-field>
           <mat-label>Cidade remetente</mat-label>
@@ -25,7 +26,7 @@
         <mat-form-field>
           <mat-label>CNPJ destino (quem recebe)</mat-label>
           <input matInput name="cnpjDestino" [ngModel]="d.cnpjDestino" (ngModelChange)="alterar({ cnpjDestino: $event })"
-                 autocomplete="off" placeholder="CNPJ ou CPF" />
+                 autocomplete="off" placeholder="CNPJ ou CPF" inputmode="numeric" maxlength="18" appMascara="documento" />
         </mat-form-field>
         <mat-form-field>
           <mat-label>Cidade destino</mat-label>

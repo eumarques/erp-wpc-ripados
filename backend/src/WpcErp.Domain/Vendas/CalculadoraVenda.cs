@@ -69,7 +69,7 @@ public static class CalculadoraVenda
 
     public static ResultadoVenda Calcular(
         IReadOnlyList<ItemSolicitado> itens, decimal descontoManual, IReadOnlyList<PagamentoSolicitado> pagamentos,
-        ParametrosVenda parametros, bool podeDescontoAcimaLimite)
+        ParametrosVenda parametros, bool podeDescontoAcimaLimite, bool aplicarDescontoPix = true)
     {
         if (itens.Count == 0) throw new RegraNegocioException("Adicione pelo menos um produto.");
         if (itens.Count > MaximoItens) throw new RegraNegocioException($"Máximo de {MaximoItens} itens por venda.");
@@ -101,7 +101,8 @@ public static class CalculadoraVenda
         var baseAposDesconto = Math.Max(0, subtotal - descontoManual);
         var descontoSePix = Arredondar(baseAposDesconto * parametros.DescontoPixPercentual / 100);
         var integralPix = pagamentos.Count > 0 && pagamentos.All(p => p.Forma == FormaPagamento.Pix);
-        var descontoPix = integralPix ? descontoSePix : 0m;
+        // Desconto PIX é opcional: o operador decide no PDV se concede (só vale com a venda toda no PIX).
+        var descontoPix = integralPix && aplicarDescontoPix ? descontoSePix : 0m;
 
         // Crédito: a taxa da maquininha é repassada ao cliente como acréscimo sobre o valor dos produtos.
         // A loja recebe o valor dos produtos; o acréscimo cobre exatamente a taxa.

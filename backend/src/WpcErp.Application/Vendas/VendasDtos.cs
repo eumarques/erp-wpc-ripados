@@ -19,11 +19,16 @@ public sealed record VendaRequest(
     Guid? ClienteId = null,
     [MaxLength(500)] string? Observacao = null,
     /// <summary>Obrigatória quando a venda deixa algum produto com estoque negativo (exige permissão).</summary>
-    [MaxLength(500)] string? JustificativaEstoqueNegativo = null);
+    [MaxLength(500)] string? JustificativaEstoqueNegativo = null,
+    /// <summary>Concede o desconto PIX configurado (venda toda no PIX). Opcional: o PDV envia a escolha do operador.</summary>
+    bool AplicarDescontoPix = true);
 
 public sealed record CancelarVendaRequest(
     [Required(ErrorMessage = "Informe o motivo."), MinLength(5, ErrorMessage = "Motivo: mínimo de 5 caracteres."),
      MaxLength(500)] string Motivo);
+
+/// <summary>Vincula o cliente a uma venda registrada sem cliente (correção posterior, auditada).</summary>
+public sealed record VincularClienteRequest([Required(ErrorMessage = "Informe o cliente.")] Guid? ClienteId);
 
 public sealed record ItemSimuladoDto(Guid ProdutoId, string Sku, string Nome, int Quantidade, decimal PrecoUnitario,
     decimal Desconto, decimal Total, int EstoqueDisponivel);

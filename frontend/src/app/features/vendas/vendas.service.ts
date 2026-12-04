@@ -27,6 +27,8 @@ export interface PagamentoRequest { forma: FormaPagamento; valor: number; parcel
 export interface VendaRequest {
   itens: ItemVendaRequest[]; desconto: number; pagamentos: PagamentoRequest[];
   clienteId?: string | null; observacao?: string | null; justificativaEstoqueNegativo?: string | null;
+  /** Concede o desconto PIX (venda toda no PIX). */
+  aplicarDescontoPix?: boolean;
 }
 
 export interface Pagamento {
@@ -79,5 +81,9 @@ export class VendasService {
   }
   cancelar(id: string, motivo: string): Observable<VendaDetalhe> {
     return this.http.post<VendaDetalhe>(`/api/vendas/${id}/cancelar`, { motivo });
+  }
+  /** Corrige venda antiga registrada sem cliente (só preenche, não troca). */
+  vincularCliente(id: string, clienteId: string): Observable<VendaDetalhe> {
+    return this.http.post<VendaDetalhe>(`/api/vendas/${id}/cliente`, { clienteId });
   }
 }

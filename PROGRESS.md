@@ -87,6 +87,17 @@ Nova migration: `dotnet ef migrations add <Nome> --project src/WpcErp.Infrastruc
 - **Verificações:** `dotnet list package --vulnerable --include-transitive` e `npm audit --omit=dev` sem vulnerabilidades; `docker compose -f docker-compose.prod.yml config` válido (e recusa sem `POSTGRES_PASSWORD`); `backup.sh` + `testar-restauracao.sh` executados contra o banco de dev: OK (26 tabelas, 6 migrations, admin presente). Imagens de produção não foram construídas localmente (pouco disco).
 - **Testes:** backend 94 (39 unitários + 55 integração); frontend 22.
 
+## Ajustes pós-produção (2026-11-27 a 2026-12-03)
+- Orçamento (pela parede/quantidade, Black Friday, cortes e sobra por placa, presilhas opcionais, 10% de acabamento), Frete (cotação para WhatsApp), botão "Pedir dados do cliente", Vendedores e comissões, acréscimo no crédito (7% até 5x, 10% de 6x), busca local rápida no PDV, presilhas por peça, comprovante salvo em PDF.
+- Cliente PJ com Inscrição Estadual; CEP preenche rua, bairro, cidade e UF (clientes e fornecedores).
+- Backup local verificado com restauração (`ops/backup-local.ps1`).
+- Máscaras de CEP, CPF/CNPJ e telefone; desconto PIX opcional no PDV (desligado por padrão).
+- **Cliente obrigatório em toda venda** (PDV mostra pendência, API recusa) e "Vincular cliente" no detalhe de venda antiga sem cliente (permissão de cancelar vendas, auditado, não troca cliente já informado).
+- Atalho de início abre o navegador na hora (`ops/carregando.html` entra no sistema quando ele responde). Desempenho no uso diário: UI em `--configuration production` e `--host '::'` (fim da espera de ~200 ms por conexão IPv6→IPv4; rede local liberada no firewall, porta 4200), API em Release sem log de SQL no console, buscas com espera menor (200–250 ms).
+- Foto do produto: cadastro (adicionar/trocar/remover, reduzida no navegador), miniatura na lista de produtos e no PDV. 11 fotos das cores importadas da pasta "Cores WPC" (vídeos ficaram de fora: pesados e sem uso no balcão).
+- Estoque mínimo de todos os produtos ajustado para 70 (direto no banco, a pedido; fora da auditoria).
+- Revisão de código: achados em aberto (taxa do crédito sobre o total, critério do acréscimo no DRE × painel, paredes acima de 2,90 m no orçamento, vendedores admin fora da lista, corrida no relatório de comissões).
+
 ## Pendências conhecidas
 - Build das imagens de produção ainda não testado (fazer no servidor, ver `docs/OPERACAO.md`).
 - Aviso de build `expo/tsconfig.base` vem de `C:\Users\Tiago Marques\Downloads\tsconfig.json` (fora do projeto); inofensivo.
@@ -97,3 +108,4 @@ Nova migration: `dotnet ef migrations add <Nome> --project src/WpcErp.Infrastruc
 ## Histórico
 - 2026-11-25 — Arquitetura aprovada; etapas 1 a 8 concluídas.
 - 2026-11-27 — Etapa 9 concluída.
+- 2026-12-03 — Ajustes pós-produção, Inscrição Estadual, CEP automático e backup local.

@@ -248,4 +248,46 @@ public sealed class ProdutosEstoqueTests(ApiFixture api)
         Assert.Equal(0, (await Json(await c.Http.GetAsync($"/api/produtos?busca={sku}"))).GetProperty("total").GetInt32());
         Assert.Equal(1, (await Json(await c.Http.GetAsync($"/api/produtos?busca={sku}&ativo=false"))).GetProperty("total").GetInt32());
     }
+
+    private static async Task<HttpResponseMessage> EnviarFotoAsync(ClienteApi c, Guid id, byte[] bytes)
+    {
+        var req = new HttpRequestMessage(HttpMethod.Put, $"/api/produtos/{id}/foto") { Content = new ByteArrayContent(bytes) };
+        req.Content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("image/jpeg");
+        req.Headers.Add("X-XSRF-TOKEN", await c.ObterTokenXsrfAsync());
+        return await c.Http.SendAsync(req);
+    }
+
+    [Fact]
+    public async Task Foto_do_produto_aceita_so_imagem_fica_em_cache_e_pode_ser_removida()
+    {
+        using var c = await GerenteAsync();
+        var id = (await CriarProdutoAsync(c, await CriarCategoriaAsync(c), estoqueInicial: 0)).GetProperty("id").GetGuid();
+        Assert.Equal(HttpStatusCode.NotFound, (await c.Http.GetAsync($"/api/produtos/{id}/foto")).StatusCode);
+
+        byte[] jpeg = [0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3, 4, 0xFF, 0xD9];
+        Assert.Equal(HttpStatusCode.BadRequest, (await EnviarFotoAsync(c, id, "<script>"u8.ToArray())).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await EnviarFotoAsync(c, id, new byte[1024 * 1024 + 1])).StatusCode);
+
+        var salvo = await EnviarFotoAsync(c, id, jpeg);
+        Assert.Equal(HttpStatusCode.OK, salvo.StatusCode);
+        var versao = (await Json(salvo)).GetProperty("fotoVersao").GetString();
+        Assert.False(string.IsNullOrEmpty(versao));
+
+        var foto = await c.Http.GetAsync($"/api/produtos/{id}/foto?v={versao}");
+        Assert.Equal("image/jpeg", foto.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(jpeg, await foto.Content.ReadAsByteArrayAsync());
+        Assert.Contains("immutable", foto.Headers.CacheControl?.ToString());
+        Assert.Equal(versao, (await Json(await c.Http.GetAsync($"/api/produtos/{id}"))).GetProperty("fotoVersao").GetString());
+
+        // Vendedor (só visualiza) vê a foto, mas não troca.
+        var (u, s, _) = await api.CriarUsuarioAsync(Perfis.Vendedor, Permissoes.PadraoVendedor);
+        using var vendedor = api.NovoCliente();
+        (await vendedor.LoginAsync(u, s)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.OK, (await vendedor.Http.GetAsync($"/api/produtos/{id}/foto")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await EnviarFotoAsync(vendedor, id, jpeg)).StatusCode);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await c.EnviarAsync(HttpMethod.Delete, $"/api/produtos/{id}/foto")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await c.Http.GetAsync($"/api/produtos/{id}/foto")).StatusCode);
+        Assert.Equal(JsonValueKind.Null, (await Json(await c.Http.GetAsync($"/api/produtos/{id}"))).GetProperty("fotoVersao").ValueKind);
+    }
 }

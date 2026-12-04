@@ -21,7 +21,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { SessaoService } from '../../core/auth/sessao.service';
 import { Permissao } from '../../core/auth/permissoes';
 import { mensagemErro } from '../../core/http/erros';
-import { Categoria, FiltroProdutos, OrdenacaoProdutos, Produto, ProdutosService, descreverEmCaixas } from './produtos.service';
+import { Categoria, FiltroProdutos, OrdenacaoProdutos, Produto, ProdutosService, descreverEmCaixas, urlFoto } from './produtos.service';
 import { ProdutoDialogo } from './produto-dialogo';
 import { CategoriasDialogo } from './categorias-dialogo';
 import { AjusteEstoqueDialogo } from './ajuste-estoque-dialogo';
@@ -51,6 +51,7 @@ export class ProdutosLista implements OnInit {
   protected readonly podeGerenciar = this.sessao.pode(Permissao.ProdutosGerenciar);
   protected readonly podeAjustar = this.sessao.pode(Permissao.EstoqueAjustar);
   protected readonly podeVerEstoque = this.sessao.pode(Permissao.EstoqueVisualizar);
+  protected readonly urlFoto = urlFoto;
   protected readonly colunas = [
     'sku', 'nome', 'categoria', 'preco', 'estoque', 'acoes',
   ];
@@ -69,7 +70,7 @@ export class ProdutosLista implements OnInit {
   private readonly busca$ = new Subject<void>();
 
   constructor() {
-    this.busca$.pipe(debounceTime(300), takeUntilDestroyed()).subscribe(() => this.recarregar(true));
+    this.busca$.pipe(debounceTime(200), takeUntilDestroyed()).subscribe(() => this.recarregar(true));
   }
 
   async ngOnInit(): Promise<void> {

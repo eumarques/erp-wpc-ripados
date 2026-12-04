@@ -12,7 +12,9 @@ public sealed record ProdutoDto(
     Guid Id, string Sku, string Nome, string? CodigoCor, int? UnidadesPorCaixa, Guid CategoriaId, string CategoriaNome,
     /// <summary>Nulo para quem não tem permissão de gerenciar produtos.</summary>
     decimal? CustoAquisicao, decimal PrecoVenda, decimal? MargemPercentual,
-    int QuantidadeEstoque, int EstoqueMinimo, bool AbaixoDoMinimo, bool Ativo);
+    int QuantidadeEstoque, int EstoqueMinimo, bool AbaixoDoMinimo, bool Ativo,
+    /// <summary>Versão da foto (nulo = sem foto); vai na URL /api/produtos/{id}/foto?v= para o cache.</summary>
+    string? FotoVersao = null);
 
 public sealed record SalvarProdutoRequest(
     [Required(ErrorMessage = "Informe o código."), MaxLength(50, ErrorMessage = "Código: máximo de 50 caracteres."),

@@ -43,8 +43,14 @@
       <ng-container matColumnDef="nome">
         <th mat-header-cell *matHeaderCellDef mat-sort-header>Cor</th>
         <td mat-cell *matCellDef="let p">
-          {{ p.codigoCor ?? p.nome }}
-          @if (!p.ativo) { <span class="selo marcador">Inativo</span> }
+          <span class="com-miniatura">
+            @if (urlFoto(p); as src) { <img class="miniatura" [src]="src" alt="" width="40" height="40" loading="lazy" /> }
+            @else { <span class="miniatura vazia" aria-hidden="true"></span> }
+            <span>
+              {{ p.codigoCor ?? p.nome }}
+              @if (!p.ativo) { <span class="selo marcador">Inativo</span> }
+            </span>
+          </span>
         </td>
       </ng-container>
       <ng-container matColumnDef="categoria">

@@ -36,6 +36,7 @@ public sealed class ServicoVendas(
                 : $"{i.Produto.Sku}: estoque insuficiente (disponível {i.Produto.QuantidadeEstoque}).");
 
         var pendencias = r.Pendencias.ToList();
+        if (req.ClienteId is null) pendencias.Add(ClienteObrigatorio);
         if (!aut.EstoqueNegativo && r.Itens.Any(i => i.Quantidade > i.Produto.QuantidadeEstoque))
             pendencias.Add("Há itens sem estoque suficiente.");
 
@@ -53,7 +54,9 @@ public sealed class ServicoVendas(
     public async Task<VendaDetalheDto> RegistrarAsync(VendaRequest req, AutorizacoesVenda aut, CancellationToken ct)
     {
         var vendedorId = usuario.Id ?? throw new InvalidOperationException("Usuário não identificado.");
-        if (req.ClienteId is { } clienteId && !await db.Clientes.AnyAsync(c => c.Id == clienteId && c.Ativo, ct))
+        // Toda venda precisa de cliente (nota fiscal, histórico e pós-venda).
+        if (req.ClienteId is not { } clienteId) throw new RegraNegocioException(ClienteObrigatorio);
+        if (!await db.Clientes.AnyAsync(c => c.Id == clienteId && c.Ativo, ct))
             throw new RegraNegocioException("Cliente não encontrado ou inativo.");
 
         var parametros = await configuracoes.ObterParametrosVendaAsync(ct);
@@ -90,6 +93,27 @@ public sealed class ServicoVendas(
                 valoresNovos: new { venda.Numero, req.JustificativaEstoqueNegativo }, ct: ct);
 
         await tx.CommitAsync(ct);
+        return await ObterAsync(venda.Id, ct);
+    }
+
+    private const string ClienteObrigatorio = "Selecione o cliente da venda.";
+
+    /// <summary>
+    /// Vincula o cliente a uma venda antiga registrada sem cliente. Só preenche (não troca um cliente já
+    /// informado) e não altera valores, estoque nem financeiro.
+    /// </summary>
+    public async Task<VendaDetalheDto> VincularClienteAsync(Guid id, Guid clienteId, CancellationToken ct)
+    {
+        var venda = await db.Vendas.FirstOrDefaultAsync(v => v.Id == id, ct)
+            ?? throw new NaoEncontradoException("Venda não encontrada.");
+        if (venda.ClienteId is not null) throw new RegraNegocioException("Esta venda já tem cliente.");
+        if (!await db.Clientes.AnyAsync(c => c.Id == clienteId && c.Ativo, ct))
+            throw new RegraNegocioException("Cliente não encontrado ou inativo.");
+
+        venda.ClienteId = clienteId;
+        await db.SaveChangesAsync(ct); // xmin: dois vínculos simultâneos geram conflito
+        await auditoria.RegistrarAsync("Venda.ClienteVinculado", nameof(Venda), venda.Id.ToString(),
+            new { clienteId = (Guid?)null }, new { venda.Numero, clienteId }, ct);
         return await ObterAsync(venda.Id, ct);
     }
 
@@ -171,7 +195,7 @@ public sealed class ServicoVendas(
             produtos.GetValueOrDefault(i.ProdutoId) ?? throw new NaoEncontradoException("Produto não encontrado."),
             i.Quantidade)).ToList();
         var pagamentos = (req.Pagamentos ?? []).Select(p => new PagamentoSolicitado(p.Forma, p.Valor, p.Parcelas)).ToList();
-        return CalculadoraVenda.Calcular(itens, req.Desconto, pagamentos, parametros, aut.DescontoAcimaLimite);
+        return CalculadoraVenda.Calcular(itens, req.Desconto, pagamentos, parametros, aut.DescontoAcimaLimite, req.AplicarDescontoPix);
     }
 
     /// <summary>Receita bruta por forma de pagamento e taxa de cartão como despesa. Estorno inverte os sentidos.</summary>

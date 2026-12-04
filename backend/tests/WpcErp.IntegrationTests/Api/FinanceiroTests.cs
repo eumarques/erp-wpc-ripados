@@ -44,7 +44,7 @@ public sealed class FinanceiroTests(ApiFixture api)
 
         var semCaixa = await c.PostAsync("/api/vendas", new
         {
-            itens = new[] { new { produtoId = prod, quantidade = 1 } }, desconto = 0,
+            itens = new[] { new { produtoId = prod, quantidade = 1 } }, desconto = 0, clienteId = api.ClienteVendaId,
             pagamentos = new[] { new { forma = "Dinheiro", valor = 50, parcelas = 1 } },
         });
         Assert.Equal(HttpStatusCode.BadRequest, semCaixa.StatusCode);
@@ -55,7 +55,7 @@ public sealed class FinanceiroTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.Conflict, (await c.PostAsync("/api/caixa/abrir", new { valorAbertura = 1 })).StatusCode);
         (await c.PostAsync("/api/vendas", new
         {
-            itens = new[] { new { produtoId = prod, quantidade = 2 } }, desconto = 0,
+            itens = new[] { new { produtoId = prod, quantidade = 2 } }, desconto = 0, clienteId = api.ClienteVendaId,
             pagamentos = new[] { new { forma = "Dinheiro", valor = 120, parcelas = 1 } },
         })).EnsureSuccessStatusCode();
         (await c.PostAsync("/api/caixa/suprimento", new { valor = 30, descricao = "Troco do banco" })).EnsureSuccessStatusCode();
@@ -116,12 +116,12 @@ public sealed class FinanceiroTests(ApiFixture api)
         (await c.PutAsync("/api/configuracoes/taxas-cartao", new { taxas = new[] { new { forma = "Debito", parcelas = 1, percentual = 2m } } })).EnsureSuccessStatusCode();
         (await c.PostAsync("/api/vendas", new
         {
-            itens = new[] { new { produtoId = prod, quantidade = 3 } }, desconto = 0,
+            itens = new[] { new { produtoId = prod, quantidade = 3 } }, desconto = 0, clienteId = api.ClienteVendaId,
             pagamentos = new[] { new { forma = "Debito", valor = 300, parcelas = 1 } },
         })).EnsureSuccessStatusCode();
         var cancelada = (await Json(await c.PostAsync("/api/vendas", new
         {
-            itens = new[] { new { produtoId = prod, quantidade = 1 } }, desconto = 0,
+            itens = new[] { new { produtoId = prod, quantidade = 1 } }, desconto = 0, clienteId = api.ClienteVendaId,
             pagamentos = new[] { new { forma = "Debito", valor = 100, parcelas = 1 } },
         }))).GetProperty("id").GetGuid();
         (await c.PostAsync($"/api/vendas/{cancelada}/cancelar", new { motivo = "Desistência" })).EnsureSuccessStatusCode();

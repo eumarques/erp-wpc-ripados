@@ -15,14 +15,27 @@
       </mat-form-field>
       <mat-form-field>
         <mat-label>{{ form.controls.tipoPessoa.value === 'Juridica' ? 'CNPJ' : 'CPF' }} (opcional)</mat-label>
-        <input matInput formControlName="documento" inputmode="numeric" maxlength="18" (blur)="formatarCampo('documento')" />
+        <input matInput formControlName="documento" inputmode="numeric" maxlength="18"
+               appMascara="documento"
+               [placeholder]="form.controls.tipoPessoa.value === 'Juridica' ? '00.000.000/0000-00' : '000.000.000-00'" />
         <mat-error>{{ form.controls.documento.errors?.['documento'] }}</mat-error>
       </mat-form-field>
     </div>
+    @if (form.controls.tipoPessoa.value === 'Juridica') {
+      <div class="linha-campos">
+        <mat-form-field>
+          <mat-label>Inscrição Estadual</mat-label>
+          <input matInput formControlName="inscricaoEstadual" maxlength="20" autocomplete="off" placeholder="Números ou ISENTO" />
+          <mat-hint>Necessária para emitir NF-e. Sem IE, escreva ISENTO.</mat-hint>
+          <mat-error>Use somente números ou ISENTO.</mat-error>
+        </mat-form-field>
+      </div>
+    }
     <div class="linha-campos">
       <mat-form-field>
         <mat-label>Telefone / WhatsApp</mat-label>
-        <input matInput formControlName="telefone" type="tel" inputmode="tel" maxlength="16" (blur)="formatarCampo('telefone')" />
+        <input matInput formControlName="telefone" type="tel" inputmode="tel" maxlength="15" appMascara="telefone"
+               placeholder="(00) 00000-0000" />
         <mat-error>DDD + número (10 ou 11 dígitos).</mat-error>
       </mat-form-field>
       <mat-form-field>

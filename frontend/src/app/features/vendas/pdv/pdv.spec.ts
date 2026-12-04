@@ -37,6 +37,7 @@ describe('PDV', () => {
     fixture.detectChanges(); // dispara ngOnInit
     const pdv = fixture.componentInstance as unknown as {
       adicionar(p: Produto): void; adicionarPagamento(f: string): void; podeFinalizar(): boolean;
+      alternarDescontoPix(ativo: boolean): void; pagamentos(): { valor: number }[];
     };
     http.expectOne('/api/vendas/parametros').flush({
       descontoPixPercentual: 5, descontoMaximoVendedorPercentual: 10, maximoParcelasCredito: 12, taxas: [],
@@ -53,12 +54,51 @@ describe('PDV', () => {
     req.flush(simulacao({ pendencias: ['Informe a forma de pagamento.'] }));
     expect(pdv.podeFinalizar()).toBe(false);
 
-    // PIX sozinho já entra com o valor com desconto.
+    // PIX começa SEM o desconto (opcional): valor cheio.
     pdv.adicionarPagamento('Pix');
     vi.advanceTimersByTime(300);
-    const comPix = http.expectOne('/api/vendas/simular');
-    expect(comPix.request.body.pagamentos).toEqual([{ forma: 'Pix', valor: 190, parcelas: 1 }]);
-    comPix.flush(simulacao({ descontoPix: 10, total: 190, totalRecebido: 190, restante: 0 }));
+    const semDesconto = http.expectOne('/api/vendas/simular');
+    expect(semDesconto.request.body.pagamentos).toEqual([{ forma: 'Pix', valor: 200, parcelas: 1 }]);
+    expect(semDesconto.request.body.aplicarDescontoPix).toBe(false);
+    semDesconto.flush(simulacao({ totalRecebido: 200, restante: 0 }));
+    expect(pdv.podeFinalizar()).toBe(true);
+
+    // Ligando o desconto: o servidor recalcula e o pagamento acompanha o novo total.
+    pdv.alternarDescontoPix(true);
+    vi.advanceTimersByTime(300);
+    const comDesconto = http.expectOne('/api/vendas/simular');
+    expect(comDesconto.request.body.aplicarDescontoPix).toBe(true);
+    comDesconto.flush(simulacao({ descontoPix: 10, total: 190, totalRecebido: 200, restante: 0 }));
+    expect(pdv.pagamentos()[0].valor).toBe(190);
+    vi.advanceTimersByTime(300);
+    http.expectOne('/api/vendas/simular').flush(simulacao({ descontoPix: 10, total: 190, totalRecebido: 190, restante: 0 }));
+    expect(pdv.podeFinalizar()).toBe(true);
+  });
+
+  it('cliente é obrigatório: escolher o cliente refaz a simulação e libera a venda', () => {
+    const fixture = TestBed.createComponent(Pdv);
+    fixture.detectChanges();
+    const pdv = fixture.componentInstance as unknown as {
+      adicionar(p: Produto): void; podeFinalizar(): boolean;
+      definirCliente(c: { id: string; nome: string; documento: string | null } | null): void;
+    };
+    http.expectOne('/api/vendas/parametros').flush({
+      descontoPixPercentual: 5, descontoMaximoVendedorPercentual: 10, maximoParcelasCredito: 12, taxas: [],
+      nomeEmpresa: 'Loja', documentoEmpresa: '',
+    });
+
+    pdv.adicionar(produto);
+    vi.advanceTimersByTime(300);
+    const semCliente = http.expectOne('/api/vendas/simular');
+    expect(semCliente.request.body.clienteId).toBeNull();
+    semCliente.flush(simulacao({ pendencias: ['Selecione o cliente da venda.'] }));
+    expect(pdv.podeFinalizar()).toBe(false);
+
+    pdv.definirCliente({ id: 'c1', nome: 'Maria', documento: null });
+    vi.advanceTimersByTime(300);
+    const comCliente = http.expectOne('/api/vendas/simular');
+    expect(comCliente.request.body.clienteId).toBe('c1');
+    comCliente.flush(simulacao({ totalRecebido: 200, restante: 0 }));
     expect(pdv.podeFinalizar()).toBe(true);
   });
 });

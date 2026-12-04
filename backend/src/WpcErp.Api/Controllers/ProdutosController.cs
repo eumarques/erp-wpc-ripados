@@ -43,6 +43,35 @@ public sealed class ProdutosController(ServicoProdutos servico) : ControllerBase
         await servico.AlterarSituacaoAsync(id, req.Ativo, ct);
         return NoContent();
     }
+
+    /// <summary>Foto do produto. A URL leva ?v=versão, então o navegador pode guardar em cache por muito tempo.</summary>
+    [HttpGet("{id:guid}/foto")]
+    public async Task<IActionResult> Foto(Guid id, CancellationToken ct)
+    {
+        var foto = await servico.ObterFotoAsync(id, ct);
+        if (foto is null) return NotFound();
+        Response.Headers.CacheControl = "private, max-age=31536000, immutable";
+        return File(foto.Conteudo, foto.TipoConteudo);
+    }
+
+    /// <summary>Envia a foto como corpo bruto (image/jpeg, image/png ou image/webp), até 1 MB.</summary>
+    [HttpPut("{id:guid}/foto")]
+    [Authorize(Policy = Permissoes.ProdutosGerenciar)]
+    [RequestSizeLimit(ServicoProdutos.TamanhoMaximoFoto + 1024)]
+    public async Task<ProdutoDto> SalvarFoto(Guid id, CancellationToken ct)
+    {
+        using var ms = new MemoryStream();
+        await Request.Body.CopyToAsync(ms, ct);
+        return await servico.SalvarFotoAsync(id, ms.ToArray(), ct);
+    }
+
+    [HttpDelete("{id:guid}/foto")]
+    [Authorize(Policy = Permissoes.ProdutosGerenciar)]
+    public async Task<IActionResult> RemoverFoto(Guid id, CancellationToken ct)
+    {
+        await servico.RemoverFotoAsync(id, ct);
+        return NoContent();
+    }
 }
 
 [ApiController]

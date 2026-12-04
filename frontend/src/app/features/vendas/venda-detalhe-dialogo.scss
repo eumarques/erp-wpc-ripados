@@ -1,6 +1,12 @@
 h2 { display: flex; align-items: center; gap: 12px; }
 .cabecalho { margin-top: 0; }
 
+.sem-cliente {
+  margin-bottom: 12px;
+  p { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; color: var(--mat-sys-tertiary); }
+  .campo-cliente { width: 100%; }
+}
+
 .itens, .resumo, .pagamento { font-variant-numeric: tabular-nums; }
 
 .cancelamento {

@@ -9,6 +9,13 @@ export interface Produto {
   id: string; sku: string; nome: string; codigoCor: string | null; unidadesPorCaixa: number | null; categoriaId: string; categoriaNome: string;
   custoAquisicao: number | null; precoVenda: number; margemPercentual: number | null;
   quantidadeEstoque: number; estoqueMinimo: number; abaixoDoMinimo: boolean; ativo: boolean;
+  /** Versão da foto (nula = sem foto). */
+  fotoVersao?: string | null;
+}
+
+/** URL da foto com a versão (o navegador guarda em cache até a foto mudar). */
+export function urlFoto(p: Pick<Produto, 'id' | 'fotoVersao'>): string | null {
+  return p.fotoVersao ? `/api/produtos/${p.id}/foto?v=${p.fotoVersao}` : null;
 }
 
 export interface SalvarProduto {
@@ -52,6 +59,10 @@ export class ProdutosService {
   obter(id: string): Observable<Produto> { return this.http.get<Produto>(`/api/produtos/${id}`); }
   criar(p: SalvarProduto): Observable<Produto> { return this.http.post<Produto>('/api/produtos', p); }
   atualizar(id: string, p: SalvarProduto): Observable<Produto> { return this.http.put<Produto>(`/api/produtos/${id}`, p); }
+  salvarFoto(id: string, foto: Blob): Observable<Produto> {
+    return this.http.put<Produto>(`/api/produtos/${id}/foto`, foto, { headers: { 'Content-Type': foto.type || 'image/jpeg' } });
+  }
+  removerFoto(id: string): Observable<void> { return this.http.delete<void>(`/api/produtos/${id}/foto`); }
   alterarSituacao(id: string, ativo: boolean): Observable<void> {
     return this.http.post<void>(`/api/produtos/${id}/situacao`, { ativo });
   }

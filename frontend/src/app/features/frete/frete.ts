@@ -1,3 +1,4 @@
+import { Mascara } from '../../core/mascara';
 import { Component, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { FormsModule, NgModel } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -13,7 +14,7 @@ import { DadosFrete, FRETE_PADRAO, calcularCarga, textoFrete } from './calculo-f
 
 @Component({
   selector: 'app-frete',
-  imports: [FormsModule, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatInputModule, PedirDadosCliente],
+  imports: [FormsModule, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatInputModule, PedirDadosCliente, Mascara],
   templateUrl: './frete.html',
   styleUrl: '../orcamento/orcamento.scss',
 })

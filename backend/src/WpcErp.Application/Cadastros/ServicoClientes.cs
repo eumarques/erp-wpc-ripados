@@ -81,6 +81,7 @@ public sealed class ServicoClientes(IAppDbContext db, IAuditoria auditoria, Time
         var c = await db.Clientes.FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw new NaoEncontradoException("Cliente não encontrado.");
         c.Nome = NomeAnonimizado;
         c.Documento = null;
+        c.InscricaoEstadual = null;
         c.Email = null;
         c.Telefone = null;
         c.Endereco = new Endereco();
@@ -105,6 +106,7 @@ public sealed class ServicoClientes(IAppDbContext db, IAuditoria auditoria, Time
         c.Nome = req.Nome.Trim();
         c.TipoPessoa = req.TipoPessoa;
         c.Documento = documento;
+        c.InscricaoEstadual = NormalizacaoCadastro.InscricaoEstadual(req.InscricaoEstadual, req.TipoPessoa);
         c.Email = NormalizacaoCadastro.Texto(req.Email)?.ToLowerInvariant();
         c.Telefone = NormalizacaoCadastro.Telefone(req.Telefone);
         c.Endereco = NormalizacaoCadastro.Endereco(req.Endereco);
@@ -115,5 +117,5 @@ public sealed class ServicoClientes(IAppDbContext db, IAuditoria auditoria, Time
     }
 
     private static ClienteDto Mapear(Cliente c) => new(c.Id, c.Nome, c.TipoPessoa, c.Documento, c.Email, c.Telefone,
-        NormalizacaoCadastro.Dto(c.Endereco), c.Observacoes, c.ConsentimentoLgpdEm, c.Ativo, c.CriadoEm);
+        NormalizacaoCadastro.Dto(c.Endereco), c.Observacoes, c.ConsentimentoLgpdEm, c.Ativo, c.CriadoEm, c.InscricaoEstadual);
 }
